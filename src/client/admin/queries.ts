@@ -1,0 +1,151 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Column, ColumnColor, FormInput, FormSummary, FormWithQuestions, SubmissionDetail, SubmissionSummary } from "../../shared/types";
+import { api } from "../lib/api";
+
+export const qk = {
+  me: ["me"] as const,
+  columns: ["columns"] as const,
+  submissions: ["submissions"] as const,
+  submission: (id: string) => ["submissions", id] as const,
+  forms: ["forms"] as const,
+  form: (id: string) => ["forms", id] as const,
+};
+
+/** Troca de sessão: apaga os dados do usuário anterior sem desmontar a consulta "me" observada pelo AuthGate. */
+export function setSession(qc: ReturnType<typeof useQueryClient>, loggedIn: boolean) {
+  qc.removeQueries({ predicate: (q) => q.queryKey[0] !== qk.me[0] });
+  qc.setQueryData(qk.me, loggedIn);
+}
+
+export const useColumns = () => useQuery({ queryKey: qk.columns, queryFn: () => api<Column[]>("/api/columns") });
+export const useSubmissions = () => useQuery({ queryKey: qk.submissions, queryFn: () => api<SubmissionSummary[]>("/api/submissions") });
+export const useForms = () => useQuery({ queryKey: qk.forms, queryFn: () => api<FormSummary[]>("/api/forms") });
+export const useForm = (id?: string) =>
+  useQuery({ queryKey: qk.form(id ?? "new"), queryFn: () => api<FormWithQuestions>(`/api/forms/${id}`), enabled: !!id, staleTime: Infinity });
+export const useSubmission = (id: string) =>
+  useQuery({ queryKey: qk.submission(id), queryFn: () => api<SubmissionDetail>(`/api/submissions/${id}`) });
+
+/** Coloca o pedido na etapa/posição indicada e renumera a etapa de destino (mesma regra da API). */
+export function applyMove(list: SubmissionSummary[], id: string, columnId: string, index: number) {
+  const card = list.find((s) => s.id === id);
+  if (!card) return list;
+  const target = list.filter((s) => s.column_id === columnId && s.id !== id).sort((a, b) => a.position - b.position);
+  const moved = { ...card, column_id: columnId };
+  target.splice(Math.min(index, target.length), 0, moved);
+  const positions = new Map(target.map((s, i) => [s.id, i]));
+  return list.map((s) => (s.id === id ? { ...moved, position: positions.get(id)! } : positions.has(s.id) ? { ...s, position: positions.get(s.id)! } : s));
+}
+
+/** Índice atual do pedido dentro da própria etapa (para o "Desfazer"). */
+export function currentIndex(list: SubmissionSummary[], id: string) {
+  const card = list.find((s) => s.id === id);
+  if (!card) return 0;
+  return list.filter((s) => s.column_id === card.column_id).sort((a, b) => a.position - b.position).findIndex((s) => s.id === id);
+}
+
+type MoveVars = { id: string; column_id: string; index: number };
+
+export function useMoveSubmission() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...body }: MoveVars) => api(`/api/submissions/${id}/move`, { method: "POST", body }),
+    // Atualização otimista: o card muda de lugar na hora; em caso de erro, volta.
+    onMutate: async (v) => {
+      await qc.cancelQueries({ queryKey: qk.submissions });
+      const previous = qc.getQueryData<SubmissionSummary[]>(qk.submissions);
+      if (previous) qc.setQueryData(qk.submissions, applyMove(previous, v.id, v.column_id, v.index));
+      qc.setQueryData<SubmissionDetail>(qk.submission(v.id), (d) => (d ? { ...d, column_id: v.column_id } : d));
+      return { previous };
+    },
+    onError: (_e, _v, ctx) => ctx?.previous && qc.setQueryData(qk.submissions, ctx.previous),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: qk.submissions });
+      qc.invalidateQueries({ queryKey: qk.columns });
+    },
+  });
+}
+
+export function usePatchSubmission(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { title?: string; notes?: string }) => api<SubmissionDetail>(`/api/submissions/${id}`, { method: "PATCH", body }),
+    onSuccess: (data) => {
+      qc.setQueryData(qk.submission(id), data);
+      qc.setQueryData<SubmissionSummary[]>(qk.submissions, (l) => l?.map((s) => (s.id === id ? { ...s, title: data.title, notes: data.notes } : s)));
+    },
+  });
+}
+
+export function useDeleteSubmission() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api(`/api/submissions/${id}`, { method: "DELETE" }),
+    onSuccess: (_d, id) => {
+      qc.setQueryData<SubmissionSummary[]>(qk.submissions, (l) => l?.filter((s) => s.id !== id));
+      qc.removeQueries({ queryKey: qk.submission(id) });
+      qc.invalidateQueries({ queryKey: qk.columns });
+      qc.invalidateQueries({ queryKey: qk.forms });
+    },
+  });
+}
+
+export function useSaveForm(id?: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: FormInput) => api<FormWithQuestions>(id ? `/api/forms/${id}` : "/api/forms", { method: id ? "PUT" : "POST", body }),
+    onSuccess: (data) => {
+      qc.setQueryData(qk.form(data.id), data);
+      qc.invalidateQueries({ queryKey: qk.forms, exact: true });
+    },
+  });
+}
+
+export function useDeleteForm() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api(`/api/forms/${id}`, { method: "DELETE" }),
+    onSuccess: (_d, id) => {
+      qc.removeQueries({ queryKey: qk.form(id) });
+      qc.invalidateQueries({ queryKey: qk.forms, exact: true });
+    },
+  });
+}
+
+export function useSaveColumn() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id?: string; name: string; color: ColumnColor }) =>
+      api(id ? `/api/columns/${id}` : "/api/columns", { method: id ? "PUT" : "POST", body }),
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.columns }),
+  });
+}
+
+export function useReorderColumns() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (order: string[]) => api("/api/columns/order", { method: "PUT", body: { order } }),
+    onMutate: async (order) => {
+      await qc.cancelQueries({ queryKey: qk.columns });
+      const previous = qc.getQueryData<Column[]>(qk.columns);
+      if (previous) {
+        const byId = new Map(previous.map((c) => [c.id, c]));
+        qc.setQueryData(qk.columns, order.map((id, i) => ({ ...byId.get(id)!, position: i })));
+      }
+      return { previous };
+    },
+    onError: (_e, _v, ctx) => ctx?.previous && qc.setQueryData(qk.columns, ctx.previous),
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.columns }),
+  });
+}
+
+export function useDeleteColumn() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, moveTo }: { id: string; moveTo?: string }) =>
+      api(`/api/columns/${id}${moveTo ? `?move_to=${encodeURIComponent(moveTo)}` : ""}`, { method: "DELETE" }),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: qk.columns });
+      qc.invalidateQueries({ queryKey: qk.submissions });
+    },
+  });
+}

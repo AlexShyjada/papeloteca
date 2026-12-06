@@ -1,14 +1,15 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "papeloteca-briefing",
-  "main": "src/worker.ts",
+  "main": "src/worker/index.ts",
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
 
-  // Front-end estático (painel admin + formulário público). As rotas abaixo passam primeiro pelo Worker.
+  // Front-end React (gerado pelo Vite). Só estas rotas passam primeiro pelo Worker;
+  // qualquer outra rota desconhecida cai no index.html (navegação do React Router).
   "assets": {
-    "directory": "./public",
     "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*", "/f/*", "/files/*"]
   },
 

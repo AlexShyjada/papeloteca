@@ -6,12 +6,20 @@ Sistema de briefing estilo Google Forms + kanban de pedidos, 100% na Cloudflare.
 - **Cliente** preenche o briefing pelo celular ou computador e envia imagens de referência.
 - **PWA**: o painel pode ser instalado (Android/desktop pelo prompt do navegador; iOS via Compartilhar → Adicionar à Tela de Início).
 
+## Stack
+
+- **Front-end:** React 19 + TypeScript, Vite, React Router 7, TanStack Query (atualizações otimistas), dnd-kit (arrastar com mouse, toque e teclado), CSS Modules.
+- **API:** Hono + Zod (mensagens de validação em pt-BR), rodando num Cloudflare Worker.
+- **Dados:** D1 (SQLite) e R2 (imagens).
+
 ## Arquitetura
 
 | Peça | Serviço Cloudflare | Uso |
 |---|---|---|
-| `src/worker.ts` | Workers | API REST, autenticação, rotas `/f/*` e `/files/*` |
-| `public/` | Workers Static Assets | Painel (SPA, sem build), formulário público, PWA |
+| `src/worker/` | Workers | API (Hono), autenticação, rotas `/f/*` e `/files/*`, cron |
+| `src/client/admin/` | Workers Static Assets | Painel (SPA React, instalável como PWA) |
+| `src/client/public/` | Workers Static Assets | Formulário público do cliente (bundle separado e leve, ~5 KB gzip) |
+| `src/shared/` | — | Tipos compartilhados entre front-end e API |
 | `migrations/` | D1 (SQLite) | formulários, perguntas, etapas, pedidos, metadados de upload |
 | imagens | R2 | arquivos enviados pelos clientes (privados, servidos só ao admin logado) |
 | cron diário | Cron Triggers | apaga imagens enviadas que nunca viraram pedido (> 24 h) |
@@ -32,8 +40,11 @@ Sistema de briefing estilo Google Forms + kanban de pedidos, 100% na Cloudflare.
 npm install
 cp .dev.vars.example .dev.vars   # defina ADMIN_PASSWORD
 npm run db:migrate:local
-npm run dev                      # http://localhost:8787  (formulário: /f/briefing)
+npm run dev                      # http://localhost:5173  (formulário: /f/briefing)
+npm run typecheck                # front-end e Worker
 ```
+
+O `npm run dev` usa o plugin da Cloudflare para Vite: o Worker, o D1 e o R2 rodam localmente (Miniflare) com hot reload do React.
 
 ## Publicar na Cloudflare
 
@@ -44,7 +55,7 @@ npx wrangler r2 bucket create briefing-uploads
 npm run db:migrate:remote
 npx wrangler secret put ADMIN_PASSWORD
 npx wrangler secret put SESSION_SECRET   # string aleatória longa
-npm run deploy
+npm run deploy                           # vite build + wrangler deploy
 ```
 
 Depois, opcionalmente, ligue um domínio próprio em *Workers → Settings → Domains & Routes*.
@@ -55,10 +66,16 @@ A migração cria 6 etapas padrão (Novo pedido → Em análise → Aguardando c
 
 ## Design system
 
-Linguagem visual inspirada no Airbnb, escrita **mobile first** (`public/assets/styles.css`):
-tokens de cor/raio/sombra em `:root`, breakpoints 744/950/1128/1440, barra de abas inferior no mobile e navegação no topo a partir de 744 px, sheets que viram modais no desktop, áreas de toque ≥ 44 px, modo escuro automático e `prefers-reduced-motion`.
+Duas linguagens, uma identidade (cores e tipografia da marca são as mesmas):
 
-Para aplicar a identidade visual da marca, troque `--brand`, `--brand-strong`, `--brand-gradient`, `--brand-soft` e `--font` no topo do CSS, e os ícones em `public/icons/`.
+- **Celular (< 744 px): Material Design 3** — navigation bar com indicador em pílula, top app bar, FAB estendido, abas roláveis para as etapas do quadro, bottom sheet com alça e arrastar para fechar, diálogo em tela cheia, snackbar com “Desfazer”, campos *outlined*, chips, switch M3, *state layers*, alvos de toque de 48 dp, botão voltar do Android fecha o detalhe do pedido e vibração ao arrastar.
+- **Desktop (≥ 744 px): Airbnb** — navegação no topo, busca em pílula, cards com sombra suave, modais centralizados, botões em gradiente; breakpoints 744/950/1128/1440.
+
+Os estilos são escritos **mobile first**: a base de cada componente (`src/client/ui/*.module.css`) é M3, e o bloco `@media (min-width: 744px)` aplica o Airbnb. Os tokens ficam em `src/client/styles/tokens.css`; os papéis M3 (`--m3-primary`, `--m3-surface-container`, …) são derivados da marca, então trocar a identidade muda os dois mundos de uma vez.
+
+Para aplicar a identidade visual, troque `--brand`, `--brand-strong`, `--brand-gradient`, `--brand-soft` e `--font` em `tokens.css`, e os ícones em `public/icons/`.
+
+Acessibilidade: arrastar pelo teclado (Espaço levanta, setas movem, Espaço solta, Enter abre) com anúncios em português, foco gerenciado em diálogos e validações, resumo de erros com `role="alert"`, modo escuro automático e `prefers-reduced-motion`.
 
 ## Segurança
 

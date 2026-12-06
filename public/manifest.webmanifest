@@ -3,7 +3,7 @@
   "short_name": "Papeloteca",
   "description": "Briefings e quadro de pedidos",
   "id": "/",
-  "start_url": "/#/board",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
@@ -18,7 +18,7 @@
     { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
   ],
   "shortcuts": [
-    { "name": "Quadro", "url": "/#/board" },
-    { "name": "Formulários", "url": "/#/forms" }
+    { "name": "Quadro", "url": "/" },
+    { "name": "Formulários", "url": "/forms" }
   ]
 }
