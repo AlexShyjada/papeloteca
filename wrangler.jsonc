@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "papeloteca-briefing",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+
+  // Front-end estático (painel admin + formulário público). As rotas abaixo passam primeiro pelo Worker.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/f/*", "/files/*"]
+  },
+
+  // Banco de dados: npx wrangler d1 create briefing  -> cole o database_id aqui
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "briefing",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Imagens enviadas pelos clientes: npx wrangler r2 bucket create briefing-uploads
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "briefing-uploads" }],
+
+  // Limpeza diária de imagens enviadas mas nunca vinculadas a um pedido
+  "triggers": { "crons": ["17 3 * * *"] }
+}
