@@ -13,12 +13,12 @@
     "run_worker_first": ["/api/*", "/f/*", "/files/*"]
   },
 
-  // Banco de dados: npx wrangler d1 create briefing  -> cole o database_id aqui
+  // Banco de dados (criado com: npx wrangler d1 create briefing)
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "briefing",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "d8d8a63f-0a14-403c-be60-5a80a80b826b",
       "migrations_dir": "migrations"
     }
   ],
