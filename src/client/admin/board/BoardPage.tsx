@@ -2,14 +2,12 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import type { SubmissionSummary } from "../../../shared/types";
 import { errorMessage } from "../../lib/api";
-import { Button, TopAction } from "../../ui/Button";
 import { ErrorState, Skeleton } from "../../ui/Feedback";
 import { Icon } from "../../ui/Icon";
 import { useToast } from "../../ui/Toast";
-import { PedidosTabs } from "../Shell";
+import { PedidosTop } from "../Shell";
 import { currentIndex, useColumns, useMoveSubmission, useSubmissions } from "../queries";
 import { Kanban } from "./Kanban";
-import { ShareSheet } from "./ShareSheet";
 import { SubmissionSheet } from "./SubmissionSheet";
 import s from "./Board.module.css";
 
@@ -21,7 +19,6 @@ export function BoardPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState("");
-  const [sharing, setSharing] = useState(false);
   const deferredQuery = useDeferredValue(query);
 
   // O pedido aberto fica na URL (?pedido=…): o botão "voltar" do Android fecha o detalhe
@@ -62,10 +59,13 @@ export function BoardPage() {
 
   if (columns.isPending || submissions.isPending) {
     return (
-      <div style={{ padding: "0 var(--gutter)" }}>
+      <div className={s.page}>
+        <PedidosTop />
+        <div style={{ padding: "0 var(--gutter)" }}>
         <Skeleton style={{ height: 56, borderRadius: 999, maxWidth: 480 }} />
         <div className="row" style={{ marginTop: 24, gap: 12, alignItems: "flex-start" }}>
           {[0, 1, 2].map((i) => <Skeleton key={i} style={{ flex: "0 0 min(86vw, 300px)", height: 320 }} />)}
+        </div>
         </div>
       </div>
     );
@@ -76,13 +76,7 @@ export function BoardPage() {
 
   return (
     <div className={s.page}>
-      <div className={s.head}>
-        <h1>Pedidos</h1>
-        <span className={s.headCount}>{submissions.data.length} {submissions.data.length === 1 ? "pedido" : "pedidos"}</span>
-        <span className="spacer" />
-        <Button className={s.headAction} size="sm" icon="share" onClick={() => setSharing(true)}>Enviar formulário</Button>
-      </div>
-      <PedidosTabs className={s.viewTabs} />
+      <PedidosTop meta={`${submissions.data.length} ${submissions.data.length === 1 ? "pedido" : "pedidos"}`} />
       <div className={s.toolbar}>
         <form className={s.search} role="search" onSubmit={(e) => e.preventDefault()}>
           <Icon name="search" />
@@ -101,8 +95,6 @@ export function BoardPage() {
         onMove={moveCard}
       />
 
-      <TopAction icon="share" label="Enviar formulário" onClick={() => setSharing(true)} />
-      {sharing && <ShareSheet onClose={() => setSharing(false)} />}
       {openId && <SubmissionSheet id={openId} columns={columns.data} onClose={close} onMove={moveCard} />}
     </div>
   );

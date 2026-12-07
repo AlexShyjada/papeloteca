@@ -1,8 +1,4 @@
-/* ---------- Cabeçalho da página: no celular o título fica no top app bar ---------- */
-.head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.headAction { display: none; }
 
-.viewTabs { margin: 0 0 var(--s-3); }
 
 /* ---------- Barra de busca e filtros ---------- */
 .toolbar { display: flex; flex-direction: column; gap: var(--s-3); padding: 0 var(--s-4); margin-bottom: var(--s-3); }
@@ -135,14 +131,6 @@
   /* Cabeçalho de ferramenta: título + contagem à esquerda, ação principal à direita */
   /* Página em altura total: cabeçalho e filtros fixos, quadro preenche o resto e rola na horizontal */
   .page { display: flex; flex-direction: column; height: calc(100dvh - var(--s-5)); }
-  .head {
-    position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal;
-    display: flex; align-items: center; gap: var(--s-3); padding: 0 var(--gutter); margin-bottom: var(--s-3);
-  }
-  .head h1 { font-size: var(--fs-xl); font-weight: 800; }
-  .headCount { color: var(--text-secondary); font-size: var(--fs-sm); }
-  .headAction { display: inline-flex; }
-  .viewTabs { margin: 0 var(--gutter) var(--s-3); }
 
   .toolbar { flex-direction: row; align-items: center; padding: 0 var(--gutter); margin-bottom: var(--s-4); }
   .search {

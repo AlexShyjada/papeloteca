@@ -12,7 +12,7 @@ import { Field, Input, Textarea } from "../../ui/Field";
 import { Icon } from "../../ui/Icon";
 import { Sheet } from "../../ui/Sheet";
 import { useToast } from "../../ui/Toast";
-import { PageHeader, PedidosTabs } from "../Shell";
+import { PedidosTop } from "../Shell";
 import { useClient, useClients, useUpdateClient } from "../queries";
 import s from "./Clients.module.css";
 
@@ -88,8 +88,8 @@ export function ClientsPage() {
 
   return (
     <div className={s.page}>
-      <PageHeader title="Pedidos" />
-      <PedidosTabs className={s.viewTabs} />
+      <PedidosTop meta={clients.data ? `${clients.data.length} ${clients.data.length === 1 ? "cliente" : "clientes"}` : undefined} />
+      <div className={s.content}>
 
       {clients.isPending ? <Skeleton style={{ height: 320 }} /> : clients.isError ? (
         <ErrorState error={clients.error} onRetry={() => clients.refetch()} />
@@ -99,13 +99,13 @@ export function ClientsPage() {
         <>
           <div className={s.stats}>
             <button type="button" className={s.stat} aria-pressed={filter === "all"} onClick={() => setFilter("all")}>
-              <strong>{stats.total}</strong><span>clientes</span>
+              <strong>{stats.total}</strong><span>Todos</span>
             </button>
             <button type="button" className={s.stat} aria-pressed={filter === "top"} onClick={() => { setFilter("top"); setSort("orders"); }}>
-              <strong>{stats.recurring}</strong><span>pedem com frequência</span>
+              <strong>{stats.recurring}</strong><span>Frequentes</span>
             </button>
-            <button type="button" className={`${s.stat} ${s.statAway}`} aria-pressed={filter === "away"} onClick={() => { setFilter("away"); setSort("oldest"); }}>
-              <strong>{stats.away}</strong><span>sem pedir há {CLIENT_INACTIVE_DAYS}+ dias</span>
+            <button type="button" className={`${s.stat} ${s.statAway}`} aria-pressed={filter === "away"} title={`Sem pedir há ${CLIENT_INACTIVE_DAYS} dias ou mais`} onClick={() => { setFilter("away"); setSort("oldest"); }}>
+              <strong>{stats.away}</strong><span>Sumidos</span>
             </button>
           </div>
 
@@ -113,18 +113,13 @@ export function ClientsPage() {
             <label className={s.search}>
               <Icon name="search" size={18} />
               <span className="sr-only">Buscar clientes</span>
-              <input type="search" placeholder="Buscar por nome, e-mail, telefone ou CPF" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input type="search" placeholder="Buscar cliente" value={query} onChange={(e) => setQuery(e.target.value)} />
             </label>
-            <div className={s.segmented} role="radiogroup" aria-label="Filtrar clientes">
-              {([["all", "Todos"], ["top", "Mais pedem"], ["away", "Sumidos"]] as const).map(([k, l]) => (
-                <button key={k} type="button" role="radio" aria-checked={filter === k} onClick={() => { setFilter(k); if (k === "away") setSort("oldest"); if (k === "top") setSort("orders"); }}>{l}</button>
-              ))}
-            </div>
             <label className={s.sort}>
-              <span>Ordenar</span>
+              <span className="sr-only">Ordenar por</span>
               <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
                 <option value="orders">Mais pedidos</option>
-                <option value="oldest">Mais tempo sem pedir</option>
+                <option value="oldest">Sem pedir há mais tempo</option>
                 <option value="recent">Pedido mais recente</option>
                 <option value="name">Nome (A–Z)</option>
               </select>
@@ -166,6 +161,7 @@ export function ClientsPage() {
           </div>
         </>
       )}
+      </div>
       {openId && <ClientSheet id={openId} onClose={close} />}
     </div>
   );

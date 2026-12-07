@@ -4,7 +4,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import { isIOS, isStandalone, useInstallPrompt, useOnline } from "../lib/pwa";
 import { Icon, type IconName } from "../ui/Icon";
-import { iconButtonClass } from "../ui/Button";
+import { Button, iconButtonClass, TopAction } from "../ui/Button";
+import { ShareSheet } from "./board/ShareSheet";
 import { Logo } from "../ui/Logo";
 import { Sheet } from "../ui/Sheet";
 import { ChangePasswordSheet } from "./ChangePasswordSheet";
@@ -45,7 +46,7 @@ export function Shell() {
     mainRef.current?.focus({ preventScroll: true });
   }, [location.pathname, handle.title]);
 
-  const flush = location.pathname === "/" || /^\/forms\/.+/.test(location.pathname);
+  const flush = location.pathname === "/" || location.pathname.startsWith("/clients") || /^\/forms\/.+/.test(location.pathname);
   const me = useMe();
   const nav = NAV.filter((n) => !n.adminOnly || me.role === "admin");
 
@@ -204,8 +205,29 @@ function InstallHelp({ onClose }: { onClose: () => void }) {
   );
 }
 
+/**
+ * Topo de Pedidos, idêntico nas abas Quadro e Clientes (título, contagem, envio do formulário e abas):
+ * trocar de aba muda só o conteúdo, nunca o cabeçalho.
+ */
+export function PedidosTop({ meta }: { meta?: string }) {
+  const [sharing, setSharing] = useState(false);
+  return (
+    <div className={s.pedidosTop}>
+      <div className={s.pedidosHead}>
+        <h1>Pedidos</h1>
+        {meta && <span className={s.pedidosMeta}>{meta}</span>}
+        <span className="spacer" />
+        <Button size="sm" icon="share" onClick={() => setSharing(true)}>Enviar formulário</Button>
+      </div>
+      <PedidosTabs />
+      <TopAction icon="share" label="Enviar formulário" onClick={() => setSharing(true)} />
+      {sharing && <ShareSheet onClose={() => setSharing(false)} />}
+    </div>
+  );
+}
+
 /** Alterna as duas visões de Pedidos: quadro (etapas) e clientes. */
-export function PedidosTabs({ className }: { className?: string }) {
+function PedidosTabs({ className }: { className?: string }) {
   const { pathname } = useLocation();
   const tabs: { to: string; label: string; icon: IconName }[] = [
     { to: "/", label: "Quadro", icon: "board" },

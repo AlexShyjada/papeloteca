@@ -156,3 +156,16 @@
   .viewTab[aria-current="page"] { color: var(--text); }
   .viewTab[aria-current="page"]::before { left: 0; right: 0; bottom: -1px; height: 2px; background: var(--brand); }
 }
+
+/* Topo de Pedidos (igual nas abas Quadro e Clientes) */
+.pedidosTop { margin-bottom: var(--s-3); }
+.pedidosHead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } /* celular: o título está no top app bar */
+@media (min-width: 744px) {
+  .pedidosTop { padding: 0 var(--gutter); margin-bottom: var(--s-4); }
+  .pedidosHead {
+    position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal;
+    display: flex; align-items: center; gap: var(--s-3); min-height: 40px; margin-bottom: var(--s-2);
+  }
+  .pedidosHead h1 { font-size: var(--fs-xl); font-weight: 800; }
+  .pedidosMeta { color: var(--text-secondary); font-size: var(--fs-sm); }
+}
