@@ -1,5 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Column, ColumnColor, FormInput, FormSummary, FormWithQuestions, SubmissionDetail, SubmissionSummary } from "../../shared/types";
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Column, ColumnColor, FormInput, FormSummary, FormWithQuestions, SubmissionDetail, SubmissionSummary, TemporaryPasswordResult, User, UserRole } from "../../shared/types";
 import { api } from "../lib/api";
 
 export const qk = {
@@ -9,12 +9,47 @@ export const qk = {
   submission: (id: string) => ["submissions", id] as const,
   forms: ["forms"] as const,
   form: (id: string) => ["forms", id] as const,
+  users: ["users"] as const,
 };
 
 /** Troca de sessão: apaga os dados do usuário anterior sem desmontar a consulta "me" observada pelo AuthGate. */
-export function setSession(qc: ReturnType<typeof useQueryClient>, loggedIn: boolean) {
+export function setSession(qc: ReturnType<typeof useQueryClient>, user: User | null) {
   qc.removeQueries({ predicate: (q) => q.queryKey[0] !== qk.me[0] });
-  qc.setQueryData(qk.me, loggedIn);
+  qc.setQueryData(qk.me, user);
+}
+
+/** Usuário logado (o AuthGate garante que existe dentro do painel). */
+export const useMe = () => useQuery<User | null>({ queryKey: qk.me, queryFn: skipToken }).data!;
+
+// ---------- Usuários (só admin)
+export const useUsers = () => useQuery({ queryKey: qk.users, queryFn: () => api<User[]>("/api/users") });
+export function useCreateUser() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { name: string; email: string; role: UserRole }) => api<TemporaryPasswordResult>("/api/users", { method: "POST", body }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.users }),
+  });
+}
+export function useUpdateUser() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: string; name?: string; role?: UserRole }) => api<User>(`/api/users/${id}`, { method: "PATCH", body }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.users }),
+  });
+}
+export function useResetPassword() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api<TemporaryPasswordResult>(`/api/users/${id}/reset-password`, { method: "POST" }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.users }),
+  });
+}
+export function useDeleteUser() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api(`/api/users/${id}`, { method: "DELETE" }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.users }),
+  });
 }
 
 export const useColumns = () => useQuery({ queryKey: qk.columns, queryFn: () => api<Column[]>("/api/columns") });

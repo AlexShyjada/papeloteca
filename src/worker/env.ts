@@ -3,8 +3,9 @@ export interface Env {
   /** Imagens enviadas pelos clientes (Workers KV: grátis e sem cartão; até 25 MB por arquivo). */
   FILES: KVNamespace;
   ASSETS: Fetcher;
+  /** Senha do primeiro acesso: com a tabela de usuários vazia, cria o primeiro administrador. */
   ADMIN_PASSWORD: string;
   SESSION_SECRET?: string;
 }
 
-export type AppEnv = { Bindings: Env };
+export type AppEnv = { Bindings: Env; Variables: { user: import("../shared/types").User } };

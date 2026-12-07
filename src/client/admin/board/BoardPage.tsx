@@ -2,7 +2,7 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import type { SubmissionSummary } from "../../../shared/types";
 import { errorMessage } from "../../lib/api";
-import { Fab } from "../../ui/Button";
+import { Button, Fab } from "../../ui/Button";
 import { chipClass, ChipSelect } from "../../ui/Chip";
 import { EmptyState, ErrorState, Skeleton } from "../../ui/Feedback";
 import { Icon } from "../../ui/Icon";
@@ -79,7 +79,12 @@ export function BoardPage() {
 
   return (
     <>
-      <h1 className="sr-only">Quadro de pedidos</h1>
+      <div className={s.head}>
+        <h1>Quadro</h1>
+        <span className={s.headCount}>{submissions.data.length} {submissions.data.length === 1 ? "pedido" : "pedidos"}</span>
+        <span className="spacer" />
+        <Button className={s.headAction} icon="share" onClick={() => setSharing(true)}>Enviar formulário</Button>
+      </div>
       <div className={s.toolbar}>
         <form className={s.search} role="search" onSubmit={(e) => e.preventDefault()}>
           <Icon name="search" />

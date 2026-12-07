@@ -38,7 +38,7 @@ Sistema de briefing estilo Google Forms + kanban de pedidos, 100% na Cloudflare.
 
 ```bash
 npm install
-cp .dev.vars.example .dev.vars   # defina ADMIN_PASSWORD
+cp .dev.vars.example .dev.vars   # defina ADMIN_PASSWORD (senha do primeiro acesso)
 npm run db:migrate:local
 npm run dev                      # http://localhost:5173  (formulário: /f/briefing)
 npm run typecheck                # front-end e Worker
@@ -53,7 +53,7 @@ npx wrangler login
 npx wrangler d1 create briefing          # copie o database_id para wrangler.jsonc
 npx wrangler kv namespace create FILES    # copie o id para wrangler.jsonc
 npm run db:migrate:remote
-npx wrangler secret put ADMIN_PASSWORD
+npx wrangler secret put ADMIN_PASSWORD   # senha do primeiro acesso (ver “Usuários”)
 npx wrangler secret put SESSION_SECRET   # string aleatória longa
 npm run deploy                           # vite build + wrangler deploy
 ```
@@ -84,4 +84,14 @@ Acessibilidade: arrastar pelo teclado (Espaço levanta, setas movem, Espaço sol
 - Limite por IP: 60 uploads e 10 envios por hora; honeypot anti-bot.
 - Imagens privadas, com `nosniff` e CSP restritiva.
 
-Melhorias sugeridas: proteger `/` com Cloudflare Access (login por e-mail/SSO, vários admins) e adicionar Turnstile ao formulário público se houver spam.
+## Usuários e login
+
+O painel tem usuários com **e-mail e senha** (tabela `users`, senhas em PBKDF2-SHA256 com sal).
+
+- **Primeiro acesso:** com a tabela vazia, entre com **o seu e-mail + o valor de `ADMIN_PASSWORD`**. Isso cria o primeiro administrador e pede uma senha nova; depois disso o `ADMIN_PASSWORD` deixa de servir para entrar.
+- **Papéis:** *Administrador* (cria usuários, edita papéis, reseta senhas e remove contas) e *Membro* (usa quadro, formulários e etapas).
+- **Criar usuário / resetar senha:** o sistema gera uma senha temporária, mostrada uma única vez, com botão “Copiar acesso”. No primeiro login a pessoa é obrigada a definir a própria senha (a API bloqueia o resto até isso acontecer).
+- **Sessões:** cookie assinado por usuário que inclui o hash da senha — trocar ou resetar a senha desconecta os outros aparelhos daquela pessoa.
+- Cada um troca a própria senha em **Conta → Alterar senha**. Não há e-mail de recuperação (sem serviço de e-mail no plano grátis): quem esquecer pede a um administrador para resetar.
+
+Melhoria sugerida: adicionar Turnstile ao formulário público se houver spam.

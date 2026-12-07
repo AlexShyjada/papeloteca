@@ -155,3 +155,23 @@ export interface ApiErrorBody {
   error: string;
   details?: { fields?: Record<string, string>; needs_move?: boolean };
 }
+
+// ---------- Usuários do painel
+export type UserRole = "admin" | "member";
+export const USER_ROLE_LABELS: Record<UserRole, string> = { admin: "Administrador", member: "Membro" };
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  /** Senha temporária (criada ou resetada por um admin): precisa ser trocada no próximo acesso. */
+  must_change_password: boolean;
+  created_at: number;
+}
+
+/** Resposta ao criar um usuário ou resetar a senha: a senha temporária aparece uma única vez. */
+export interface TemporaryPasswordResult {
+  user: User;
+  temporary_password: string;
+}

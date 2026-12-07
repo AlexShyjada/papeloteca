@@ -1,9 +1,34 @@
-.page { min-height: 100dvh; display: grid; place-items: center; padding: var(--s-5); background: var(--surface); }
-.box { width: 100%; max-width: 400px; }
-.logo { margin-bottom: var(--s-6); --logo-h: 72px; }
+/* Telas de acesso. Celular: formulário em tela cheia. Desktop: formulário à esquerda +
+   painel da marca à direita (padrão de ferramentas como Hotjar e Dribbble, ref. Mobbin). */
+.page { min-height: 100dvh; display: grid; background: var(--surface); }
+
+.formSide {
+  display: flex; flex-direction: column; min-height: 100dvh;
+  padding: calc(var(--safe-top) + var(--s-5)) var(--s-5) calc(var(--safe-bottom) + var(--s-5));
+}
+.logo { --logo-h: 44px; }
+.box { width: 100%; max-width: 380px; margin: auto 0; padding: var(--s-6) 0; }
+.box h1 { font-size: var(--fs-3xl); font-weight: 800; letter-spacing: -0.02em; }
 .sub { color: var(--text-secondary); margin: var(--s-2) 0 var(--s-5); }
-.submit { margin-top: var(--s-4); }
-@media (min-width: 744px) {
-  .page { background: var(--surface-subtle); }
-  .box { background: var(--surface); padding: var(--s-6); border-radius: var(--r-md); box-shadow: var(--shadow-md); }
+.submit { margin-top: var(--s-2); }
+.hint { margin-top: var(--s-4); color: var(--text-secondary); font-size: var(--fs-sm); }
+.link {
+  margin-top: var(--s-4); padding: 0; border: 0; background: none; cursor: pointer;
+  color: var(--text); font-size: var(--fs-sm); font-weight: 600; text-decoration: underline;
+}
+.foot { color: var(--text-secondary); font-size: var(--fs-xs); }
+
+.brandSide { display: none; }
+
+@media (min-width: 950px) {
+  .page { grid-template-columns: minmax(440px, 1fr) 1fr; }
+  .formSide { padding: var(--s-6) var(--s-8); }
+  .box { margin: auto; }
+  .brandSide {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-6);
+    margin: var(--s-3); border-radius: var(--r-lg);
+    background: #ffccdd; /* rosa claro da identidade (quadro "Social Media Logo") */
+  }
+  .mark { width: auto; height: min(40vh, 320px); }
+  .tagline { color: #650122; font-size: var(--fs-2xl); font-weight: 800; line-height: 1.2; text-align: center; letter-spacing: -0.01em; }
 }

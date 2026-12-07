@@ -6,13 +6,16 @@ import { isIOS, isStandalone, useInstallPrompt, useOnline } from "../lib/pwa";
 import { Icon, type IconName } from "../ui/Icon";
 import { IconButton, iconButtonClass } from "../ui/Button";
 import { Sheet } from "../ui/Sheet";
-import { setSession } from "./queries";
+import { ChangePasswordSheet } from "./ChangePasswordSheet";
+import { setSession, useMe } from "./queries";
+import { USER_ROLE_LABELS } from "../../shared/types";
 import s from "./Shell.module.css";
 
-const NAV: { to: string; label: string; icon: IconName }[] = [
+const NAV: { to: string; label: string; icon: IconName; adminOnly?: boolean }[] = [
   { to: "/", label: "Quadro", icon: "board" },
   { to: "/forms", label: "Formulários", icon: "form" },
   { to: "/columns", label: "Etapas", icon: "columns" },
+  { to: "/users", label: "Usuários", icon: "users", adminOnly: true },
 ];
 
 type Handle = { title?: string; back?: string };
@@ -39,6 +42,8 @@ export function Shell() {
   }, [location.pathname, handle.title]);
 
   const flush = location.pathname === "/";
+  const me = useMe();
+  const nav = NAV.filter((n) => !n.adminOnly || me.role === "admin");
 
   return (
     <div className={s.app}>
@@ -49,25 +54,37 @@ export function Shell() {
           </Link>
         )}
         <span className={s.pageTitle} aria-hidden="true">{handle.title}</span>
-        <nav className={s.topnav} aria-label="Principal">
-          {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.to === "/"} className={({ isActive }) => (isActive ? s.active : undefined)}>
-              {n.label}
-            </NavLink>
-          ))}
-        </nav>
         <div className={s.actions}>
           <AccountMenu />
         </div>
       </header>
+
+      {/* Tablet/desktop: sidebar de ferramenta (navegação à esquerda, conta no rodapé) */}
+      <aside className={s.sidebar}>
+        <div className={s.workspace}>
+          <strong>Papeloteca</strong>
+          <span>Pedidos e briefings</span>
+        </div>
+        <nav className={s.sideNav} aria-label="Principal">
+          {nav.map((n) => (
+            <NavLink key={n.to} to={n.to} end={n.to === "/"} className={({ isActive }) => [s.sideItem, isActive && s.active].filter(Boolean).join(" ")}>
+              <Icon name={n.icon} size={20} />
+              <span>{n.label}</span>
+            </NavLink>
+          ))}
+        </nav>
+        <div className={s.sideFoot}>
+          <AccountMenu variant="sidebar" />
+        </div>
+      </aside>
 
       <main ref={mainRef} className={[s.main, flush && s.mainFlush].filter(Boolean).join(" ")} tabIndex={-1} style={{ outline: "none" }}>
         <Outlet />
       </main>
 
       {/* Barra de navegação M3 (só no celular) */}
-      <nav className={s.navbar} aria-label="Principal">
-        {NAV.map((n) => (
+      <nav className={s.navbar} aria-label="Principal" style={{ gridTemplateColumns: `repeat(${nav.length}, 1fr)` }}>
+        {nav.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.to === "/"} className={({ isActive }) => [s.navItem, isActive && s.active].filter(Boolean).join(" ")}>
             <span className={s.indicator}><Icon name={n.icon} size={24} /></span>
             <span>{n.label}</span>
@@ -80,9 +97,10 @@ export function Shell() {
   );
 }
 
-function AccountMenu() {
+function AccountMenu({ variant = "topbar" }: { variant?: "topbar" | "sidebar" }) {
   const [open, setOpen] = useState(false);
   const [installHelp, setInstallHelp] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const install = useInstallPrompt();
   const qc = useQueryClient();
@@ -103,22 +121,37 @@ function AccountMenu() {
     if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length]?.focus(); }
   };
 
+  const me = useMe();
+
   async function logout() {
     await api("/api/auth/logout", { method: "POST" }).catch(() => {});
-    setSession(qc, false);
+    setSession(qc, null);
   }
 
   const toggle = () => setOpen((o) => !o);
 
   return (
-    <div className={s.menuWrap} ref={wrap}>
-      <IconButton className={s.accountIcon} icon="user" label="Conta" aria-haspopup="menu" aria-expanded={open} onClick={(e) => { e.stopPropagation(); toggle(); }} />
-      <button className={s.profile} type="button" aria-label="Conta" aria-haspopup="menu" aria-expanded={open} onClick={(e) => { e.stopPropagation(); toggle(); }}>
-        <Icon name="menu" size={16} />
-        <span className={s.avatar}><Icon name="user" size={16} /></span>
-      </button>
+    <div className={[s.menuWrap, variant === "sidebar" && s.menuWrapSide].filter(Boolean).join(" ")} ref={wrap}>
+      {variant === "topbar" ? (
+        <IconButton icon="user" label="Conta" aria-haspopup="menu" aria-expanded={open} onClick={(e) => { e.stopPropagation(); toggle(); }} />
+      ) : (
+        <button className={s.profile} type="button" aria-haspopup="menu" aria-expanded={open} onClick={(e) => { e.stopPropagation(); toggle(); }}>
+          <span className={s.avatar}><Icon name="user" size={16} /></span>
+          <span className={s.profileText}>
+            <strong>{me.name}</strong>
+            <span>{USER_ROLE_LABELS[me.role]}</span>
+          </span>
+          <Icon name="up" size={16} />
+        </button>
+      )}
       {open && (
         <div className={s.menu} role="menu" onKeyDown={onMenuKey}>
+          <div className={s.menuHead}>
+            <strong>{me.name}</strong>
+            <span>{me.email}</span>
+          </div>
+          <hr className={s.menuSep} />
+          <MenuItem icon="lock" onClick={() => { setOpen(false); setChangingPassword(true); }}>Alterar senha</MenuItem>
           {!isStandalone() && (
             <MenuItem icon="download" onClick={async () => { setOpen(false); if (install) await install(); else setInstallHelp(true); }}>
               Instalar app
@@ -129,6 +162,7 @@ function AccountMenu() {
         </div>
       )}
       {installHelp && <InstallHelp onClose={() => setInstallHelp(false)} />}
+      {changingPassword && <ChangePasswordSheet onClose={() => setChangingPassword(false)} />}
     </div>
   );
 }

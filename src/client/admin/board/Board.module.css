@@ -1,3 +1,7 @@
+/* ---------- Cabeçalho da página: no celular o título fica no top app bar ---------- */
+.head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.headAction { display: none; }
+
 /* ---------- Barra de busca e filtros ---------- */
 .toolbar { display: flex; flex-direction: column; gap: var(--s-3); padding: 0 var(--s-4); margin-bottom: var(--s-3); }
 
@@ -92,21 +96,29 @@
 
 /* ---------- Tablet/desktop (Airbnb) ---------- */
 @media (min-width: 744px) {
+  /* Cabeçalho de ferramenta: título + contagem à esquerda, ação principal à direita */
+  .head {
+    position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal;
+    display: flex; align-items: center; gap: var(--s-3); padding: 0 var(--gutter); margin-bottom: var(--s-4);
+  }
+  .head h1 { font-size: var(--fs-2xl); }
+  .headCount { color: var(--text-secondary); font-size: var(--fs-sm); padding-top: 4px; }
+  .headAction { display: inline-flex; }
+
   .toolbar { flex-direction: row; align-items: center; padding: 0 var(--gutter); margin-bottom: var(--s-4); }
   .search {
-    flex: 1; max-width: 480px; padding: 0 var(--s-2) 0 var(--s-5);
-    background: var(--surface); border: 1px solid var(--border); box-shadow: 0 3px 12px rgba(0, 0, 0, 0.1);
+    flex: 0 1 320px; height: 40px; gap: var(--s-2); padding: 0 var(--s-3); border-radius: var(--r-sm);
+    background: var(--surface); border: 1px solid var(--border);
   }
-  .search > svg { display: none; }
-  .search input { font-size: var(--fs-sm); font-weight: 500; }
-  .search:focus-within { box-shadow: 0 0 0 2px var(--text); }
-  .searchGo { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--brand-gradient); color: #fff; flex: none; }
+  .search > svg { width: 18px; height: 18px; flex: none; }
+  .search input { font-size: var(--fs-sm); }
+  .search:focus-within { box-shadow: none; border-color: var(--text); outline: 1px solid var(--text); }
   .manageLink { display: inline-flex; }
   .tabs { display: none; }
   .board { scroll-snap-type: none; gap: var(--s-3); padding: 0 var(--gutter) var(--s-4); scroll-padding: 0 var(--gutter); }
   .column {
     flex: 0 0 300px; scroll-snap-align: none; border-radius: var(--r-md); background: var(--surface-subtle);
-    max-height: calc(100dvh - var(--header-h) - 180px);
+    max-height: calc(100dvh - 200px);
   }
   .list { border-radius: 0 0 var(--r-md) var(--r-md); }
   .empty { border-color: var(--border-strong); border-radius: var(--r-sm); }

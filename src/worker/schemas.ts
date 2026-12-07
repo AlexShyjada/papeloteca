@@ -3,7 +3,16 @@ import { CHOICE_TYPES, COLUMN_COLORS, QUESTION_TYPES } from "../shared/types";
 
 const text = (max: number) => z.string().trim().max(max);
 
-export const loginSchema = z.object({ password: z.string() });
+const email = z.string().trim().toLowerCase().max(200).pipe(z.email("Digite um e-mail válido."));
+const role = z.enum(["admin", "member"]);
+
+export const loginSchema = z.object({ email, password: z.string().min(1, "Digite a senha.").max(200) });
+export const userCreateSchema = z.object({ name: text(80).min(1, "Digite o nome."), email, role });
+export const userUpdateSchema = z.object({ name: text(80).min(1, "Digite o nome.").optional(), role: role.optional() });
+export const changePasswordSchema = z.object({
+  current: z.string().min(1, "Digite a senha atual."),
+  next: z.string().min(8, "A nova senha precisa ter pelo menos 8 caracteres.").max(200, "Senha longa demais."),
+});
 
 export const questionSchema = z
   .object({

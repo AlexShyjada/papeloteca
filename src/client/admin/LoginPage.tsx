@@ -1,49 +1,123 @@
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useRef, useState } from "react";
+import type { User } from "../../shared/types";
 import { api, errorMessage } from "../lib/api";
 import { Button } from "../ui/Button";
 import { FloatingInput } from "../ui/Field";
 import { Logo } from "../ui/Logo";
 import s from "./LoginPage.module.css";
 
-export function LoginPage({ onSuccess }: { onSuccess: () => void }) {
+/** Layout das telas de acesso: formulário à esquerda; no desktop, painel da marca à direita. */
+function AuthLayout({ children }: { children: ReactNode }) {
+  return (
+    <main className={s.page}>
+      <section className={s.formSide}>
+        <div className={s.logo}><Logo /></div>
+        <div className={s.box}>{children}</div>
+        <p className={s.foot}>Papeloteca · Painel de pedidos</p>
+      </section>
+      <aside className={s.brandSide} aria-hidden="true">
+        <img src="/brand/logo-mark.svg" alt="" className={s.mark} />
+        <p className={s.tagline}>Briefings e pedidos<br />num só lugar.</p>
+      </aside>
+    </main>
+  );
+}
+
+export function LoginPage({ onSuccess }: { onSuccess: (user: User, password: string) => void }) {
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({});
   const [loading, setLoading] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passRef = useRef<HTMLInputElement>(null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!password) { setError("Digite a senha."); input.current?.focus(); return; }
+    const errs: typeof errors = {};
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) errs.email = "Digite um e-mail válido.";
+    if (!password) errs.password = "Digite a senha.";
+    setErrors(errs);
+    if (errs.email) return emailRef.current?.focus();
+    if (errs.password) return passRef.current?.focus();
     setLoading(true);
     try {
-      await api("/api/auth/login", { method: "POST", body: { password } });
-      onSuccess();
+      const { user } = await api<{ user: User }>("/api/auth/login", { method: "POST", body: { email: email.trim(), password } });
+      onSuccess(user, password);
     } catch (ex) {
-      setError(errorMessage(ex));
+      setErrors({ form: errorMessage(ex) });
       setLoading(false);
-      input.current?.select();
+      passRef.current?.select();
     }
   }
 
   return (
-    <main className={s.page}>
-      <form className={s.box} onSubmit={submit} noValidate>
-        <div className={s.logo}><Logo /></div>
-        <h1>Entrar no painel</h1>
-        <p className={s.sub}>Acesse os briefings e o quadro de pedidos.</p>
+    <AuthLayout>
+      <h1>Entrar</h1>
+      <p className={s.sub}>Acesse os briefings e o quadro de pedidos.</p>
+      <form className="stack" onSubmit={submit} noValidate>
         <FloatingInput
-          ref={input}
-          id="password"
-          type="password"
-          label="Senha de administrador"
-          autoComplete="current-password"
-          autoFocus
-          value={password}
-          error={error}
-          onChange={(e) => { setPassword(e.target.value); setError(""); }}
+          ref={emailRef} id="email" type="email" label="E-mail" autoComplete="username" inputMode="email" autoFocus
+          value={email} error={errors.email} onChange={(e) => { setEmail(e.target.value); setErrors({}); }}
         />
-        <Button type="submit" block loading={loading} className={s.submit}>Continuar</Button>
+        <FloatingInput
+          ref={passRef} id="password" type="password" label="Senha" autoComplete="current-password"
+          value={password} error={errors.password ?? errors.form} onChange={(e) => { setPassword(e.target.value); setErrors({}); }}
+        />
+        <Button type="submit" block loading={loading} className={s.submit}>Entrar</Button>
       </form>
-    </main>
+      <p className={s.hint}>Esqueceu a senha? Peça a um administrador para resetar.</p>
+    </AuthLayout>
+  );
+}
+
+/** Primeiro acesso ou senha resetada: o usuário define a própria senha antes de usar o painel. */
+export function ForcePasswordPage({ user, currentPassword, onDone, onCancel }: {
+  user: User; currentPassword?: string; onDone: (user: User) => void; onCancel: () => void;
+}) {
+  const [current, setCurrent] = useState(currentPassword ?? "");
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [errors, setErrors] = useState<{ current?: string; next?: string; confirm?: string }>({});
+  const [loading, setLoading] = useState(false);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const errs: typeof errors = {};
+    if (!current) errs.current = "Digite a senha temporária.";
+    if (next.length < 8) errs.next = "Use pelo menos 8 caracteres.";
+    else if (next === current) errs.next = "Escolha uma senha diferente da temporária.";
+    if (!errs.next && confirm !== next) errs.confirm = "As senhas não são iguais.";
+    setErrors(errs);
+    if (Object.keys(errs).length) return form.querySelector<HTMLInputElement>("[aria-invalid=true]")?.focus();
+    setLoading(true);
+    try {
+      const res = await api<{ user: User }>("/api/auth/password", { method: "POST", body: { current, next } });
+      onDone(res.user);
+    } catch (ex) {
+      const msg = errorMessage(ex);
+      setErrors(/atual|temporária/i.test(msg) ? { current: "A senha temporária está incorreta." } : { next: msg });
+      setLoading(false);
+    }
+  }
+
+  return (
+    <AuthLayout>
+      <h1>Defina sua senha</h1>
+      <p className={s.sub}>Olá, {user.name}. Você entrou com uma senha temporária. Crie a sua para continuar.</p>
+      <form className="stack" onSubmit={submit} noValidate>
+        <input type="email" autoComplete="username" value={user.email} readOnly hidden />
+        {!currentPassword && (
+          <FloatingInput id="current" type="password" label="Senha temporária" autoComplete="current-password" autoFocus
+            value={current} error={errors.current} onChange={(e) => { setCurrent(e.target.value); setErrors({}); }} />
+        )}
+        <FloatingInput id="next" type="password" label="Nova senha (mín. 8 caracteres)" autoComplete="new-password" autoFocus={!!currentPassword}
+          value={next} error={errors.next ?? (currentPassword ? errors.current : undefined)} onChange={(e) => { setNext(e.target.value); setErrors({}); }} />
+        <FloatingInput id="confirm" type="password" label="Confirmar nova senha" autoComplete="new-password"
+          value={confirm} error={errors.confirm} onChange={(e) => { setConfirm(e.target.value); setErrors({}); }} />
+        <Button type="submit" block loading={loading} className={s.submit}>Salvar e entrar</Button>
+      </form>
+      <button type="button" className={s.link} onClick={onCancel}>Entrar com outra conta</button>
+    </AuthLayout>
   );
 }

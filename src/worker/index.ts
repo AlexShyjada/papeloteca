@@ -5,8 +5,9 @@
 import { Hono } from "hono";
 import type { AppEnv, Env } from "./env";
 import { HttpError, now, parseBody } from "./http";
-import { endSession, passwordMatches, requireAdmin, startSession } from "./auth";
-import { loginSchema } from "./schemas";
+import { authenticate, endSession, refreshSession, requireUser, setPassword, startSession, toUser, verifyPassword } from "./auth";
+import { changePasswordSchema, loginSchema } from "./schemas";
+import { users } from "./routes/users";
 import { forms } from "./routes/forms";
 import { columns } from "./routes/columns";
 import { submissions } from "./routes/submissions";
@@ -38,34 +39,48 @@ app.get("/f/:slug", (c) => c.env.ASSETS.fetch(new Request(new URL("/form", c.req
 
 // ---------- Autenticação
 app.post("/api/auth/login", async (c) => {
-  const { password } = await parseBody(c, loginSchema);
-  if (!(await passwordMatches(password, c.env))) {
+  const { email, password } = await parseBody(c, loginSchema);
+  const row = await authenticate(c.env, email, password);
+  if (!row) {
     await new Promise((r) => setTimeout(r, 600)); // desacelera força bruta
-    throw new HttpError(401, "Senha incorreta.");
+    throw new HttpError(401, "E-mail ou senha incorretos.");
   }
-  await startSession(c);
-  return c.json({ ok: true });
+  await startSession(c, row);
+  return c.json({ user: toUser(row) });
+});
+app.post("/api/auth/password", requireUser, async (c) => {
+  const { current, next } = await parseBody(c, changePasswordSchema);
+  const me = c.get("user");
+  const row = await c.env.DB.prepare("SELECT password_hash FROM users WHERE id = ?").bind(me.id).first<{ password_hash: string }>();
+  if (!row || !(await verifyPassword(current, row.password_hash))) {
+    await new Promise((r) => setTimeout(r, 600));
+    throw new HttpError(400, "A senha atual está incorreta.");
+  }
+  await setPassword(c.env, me.id, next, false);
+  await refreshSession(c, me.id); // mantém este aparelho conectado; os demais deixam de valer
+  return c.json({ user: { ...me, must_change_password: false } });
 });
 app.post("/api/auth/logout", (c) => {
   endSession(c);
   return c.json({ ok: true });
 });
-app.get("/api/auth/me", requireAdmin, (c) => c.json({ ok: true }));
+app.get("/api/auth/me", requireUser, (c) => c.json({ user: c.get("user") }));
 
 // ---------- Público (cliente)
 app.route("/api/public", publicApi);
 
 // ---------- Admin
 const admin = new Hono<AppEnv>();
-admin.use("*", requireAdmin);
+admin.use("*", requireUser);
 admin.use("*", async (c, next) => { await next(); c.header("cache-control", "no-store"); });
 admin.route("/forms", forms);
 admin.route("/columns", columns);
 admin.route("/submissions", submissions);
+admin.route("/users", users);
 app.route("/api", admin);
 
 // Imagens (somente admin)
-app.get("/files/:id", requireAdmin, async (c) => {
+app.get("/files/:id", requireUser, async (c) => {
   const row = await c.env.DB.prepare("SELECT * FROM uploads WHERE id = ?").bind(c.req.param("id"))
     .first<{ r2_key: string; content_type: string; size: number; filename: string }>();
   if (!row) throw new HttpError(404, "Arquivo não encontrado.");
