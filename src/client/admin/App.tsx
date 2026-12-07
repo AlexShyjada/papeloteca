@@ -13,6 +13,7 @@ import { BoardPage } from "./board/BoardPage";
 import { FormsPage } from "./forms/FormsPage";
 import { FormEditor } from "./forms/FormEditor";
 import { ColumnsPage } from "./columns/ColumnsPage";
+import { StockPage } from "./stock/StockPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -63,6 +64,7 @@ const router = createBrowserRouter([
           { path: "forms/new", element: <FormEditorRoute />, handle: { title: "Novo formulário", back: "/forms" } },
           { path: "forms/:id", element: <FormEditorRoute />, handle: { title: "Editar formulário", back: "/forms" } },
           { path: "columns", element: <ColumnsPage />, handle: { title: "Etapas" } },
+          { path: "estoque", element: <StockPage />, handle: { title: "Estoque" } },
           { path: "*", element: <Navigate to="/" replace /> },
         ],
       },

@@ -62,7 +62,22 @@ Depois, opcionalmente, ligue um domínio próprio em *Workers → Settings → D
 
 ## Dados iniciais
 
-A migração cria 6 etapas padrão (Novo pedido → Em análise → Aguardando cliente → Em produção → Revisão → Concluído) e um formulário “Briefing de projeto” em `/f/briefing`. Tudo é editável no painel.
+As migrações criam o fluxo de pedidos com orçamento e um formulário “Briefing de projeto” em `/f/briefing` (com **Data de entrega** obrigatória). Tudo é editável no painel.
+
+Novo pedido → Montando orçamento → Orçamento em avaliação → Pedido aprovado → Pedido em produção → Aguardando retirada, e a coluna **Cancelados**.
+
+Na etapa *Orçamento em avaliação*, o pedido mostra **Aprovou** / **Reprovou**: aprovado vai para *Pedido aprovado*; reprovado vai para *Cancelados* (com “Desfazer”). Essas três etapas são marcadas pelo campo `role` da tabela `columns` (`quote_review`, `approved`, `canceled`), então podem ser renomeadas sem quebrar o fluxo.
+
+## Estoque
+
+Em `/estoque` o admin cadastra itens com foto (opcional) e escolhe o tipo:
+
+| Tipo | Campos | Conta mostrada |
+|---|---|---|
+| **Insumo** (papel, tinta, fita…) | quantidade total, quantos já foram usados, valor do pacote | custo por unidade, quanto resta e o valor do que sobrou; avisa “Acabando” com 20% ou menos |
+| **Bem durável** (impressora, guilhotina…) | quantidade, quantos usos já teve, valor, em quantos usos precisa se pagar | quanto cobrar por uso, quantos usos faltam para se pagar e quanto falta recuperar |
+
+O botão **+1 uso** em cada item registra o uso na hora (com “Desfazer”). As contas ficam em `stockMetrics()` (`src/shared/types.ts`), usadas pela API e pela tela. As fotos ficam no R2 em `stock/<item>/…` e só o admin consegue abrir.
 
 ## Design system
 

@@ -22,3 +22,25 @@ export function relTime(ms: number) {
 }
 
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const moneyFine = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 4 });
+
+/** Centavos → "R$ 12,50". Valores menores que 1 centavo mostram até 4 casas (custo por folha, por ml…). */
+export const fmtMoney = (cents: number) => (cents > 0 && cents < 1 ? moneyFine : money).format(cents / 100);
+
+/** Centavos → "12,50" para o campo de texto. */
+export const centsToInput = (cents: number) => (cents ? (cents / 100).toFixed(2).replace(".", ",") : "");
+
+/** "1.234,5" / "1234.50" / "R$ 12" → centavos. Vazio → 0. Inválido → null. */
+export function parseMoney(s: string): number | null {
+  let v = s.replace(/[^\d,.-]/g, "");
+  if (!v) return 0;
+  if (v.includes(",")) v = v.replace(/\./g, "").replace(",", ".");
+  else if ((v.match(/\./g) ?? []).length > 1 || /\.\d{3}$/.test(v)) v = v.replace(/\./g, "");
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
+}
+
+const int = new Intl.NumberFormat("pt-BR");
+export const fmtInt = (n: number) => int.format(n);

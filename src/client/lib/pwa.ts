@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 // O evento beforeinstallprompt pode disparar antes do React montar: guardamos aqui.
 interface InstallPromptEvent extends Event {
@@ -56,4 +56,17 @@ export function useOnline() {
     },
     () => navigator.onLine
   );
+}
+
+/** true enquanto a media query casar (ex.: "(min-width: 744px)"). */
+export function useMediaQuery(query: string) {
+  const [match, setMatch] = useState(() => matchMedia(query).matches);
+  useEffect(() => {
+    const mq = matchMedia(query);
+    const on = () => setMatch(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, [query]);
+  return match;
 }

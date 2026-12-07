@@ -11,6 +11,7 @@ import { forms } from "./routes/forms";
 import { columns } from "./routes/columns";
 import { submissions } from "./routes/submissions";
 import { publicApi } from "./routes/public";
+import { stock } from "./routes/stock";
 
 const ORPHAN_UPLOAD_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -58,10 +59,14 @@ app.route("/api/public", publicApi);
 // ---------- Admin
 const admin = new Hono<AppEnv>();
 admin.use("*", requireAdmin);
-admin.use("*", async (c, next) => { await next(); c.header("cache-control", "no-store"); });
+admin.use("*", async (c, next) => {
+  await next();
+  if (!c.res.headers.has("cache-control")) c.header("cache-control", "no-store"); // fotos do estoque definem o próprio cache
+});
 admin.route("/forms", forms);
 admin.route("/columns", columns);
 admin.route("/submissions", submissions);
+admin.route("/stock", stock);
 app.route("/api", admin);
 
 // Imagens (somente admin)

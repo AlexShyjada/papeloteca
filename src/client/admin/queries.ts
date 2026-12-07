@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Column, ColumnColor, FormInput, FormSummary, FormWithQuestions, SubmissionDetail, SubmissionSummary } from "../../shared/types";
-import { api } from "../lib/api";
+import type { Column, ColumnColor, FormInput, FormSummary, FormWithQuestions, StockItem, StockItemInput, SubmissionDetail, SubmissionSummary } from "../../shared/types";
+import { ApiError, api } from "../lib/api";
+import { prepareImage } from "../lib/image";
 
 export const qk = {
   me: ["me"] as const,
@@ -9,6 +10,7 @@ export const qk = {
   submission: (id: string) => ["submissions", id] as const,
   forms: ["forms"] as const,
   form: (id: string) => ["forms", id] as const,
+  stock: ["stock"] as const,
 };
 
 /** Troca de sessão: apaga os dados do usuário anterior sem desmontar a consulta "me" observada pelo AuthGate. */
@@ -147,5 +149,66 @@ export function useDeleteColumn() {
       qc.invalidateQueries({ queryKey: qk.columns });
       qc.invalidateQueries({ queryKey: qk.submissions });
     },
+  });
+}
+
+// ---------- Estoque
+
+export const useStock = () => useQuery({ queryKey: qk.stock, queryFn: () => api<StockItem[]>("/api/stock") });
+
+/** URL da foto do item; muda quando o item é salvo (cache longo no navegador). */
+export const stockPhotoUrl = (i: StockItem) => (i.has_photo ? `/api/stock/${i.id}/photo?v=${i.updated_at}` : null);
+
+const upsertStock = (qc: ReturnType<typeof useQueryClient>, item: StockItem) =>
+  qc.setQueryData<StockItem[]>(qk.stock, (l) => {
+    if (!l) return l;
+    const next = l.some((x) => x.id === item.id) ? l.map((x) => (x.id === item.id ? item : x)) : [...l, item];
+    return next.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  });
+
+async function sendPhoto(id: string, file: File) {
+  const img = await prepareImage(file);
+  let res: Response;
+  try {
+    res = await fetch(`/api/stock/${id}/photo`, { method: "PUT", credentials: "same-origin", headers: { "content-type": img.type }, body: img });
+  } catch {
+    throw new ApiError(0, "Sem conexão com a internet.");
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, (data as { error?: string }).error || "Não foi possível enviar a foto.");
+  return data as StockItem;
+}
+
+type SaveStockVars = { id?: string; input: StockItemInput; photo?: File | null; removePhoto?: boolean };
+
+/** Salva o item e, em seguida, a foto (nova ou removida). Se só a foto falhar, o item já fica salvo. */
+export function useSaveStockItem() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, input, photo, removePhoto }: SaveStockVars) => {
+      let item = await api<StockItem>(id ? `/api/stock/${id}` : "/api/stock", { method: id ? "PUT" : "POST", body: input });
+      upsertStock(qc, item);
+      if (photo) item = await sendPhoto(item.id, photo).catch((e) => { throw Object.assign(e, { savedItem: item }); });
+      else if (removePhoto && item.has_photo) item = await api<StockItem>(`/api/stock/${item.id}/photo`, { method: "DELETE" });
+      return item;
+    },
+    onSuccess: (item) => upsertStock(qc, item),
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.stock }),
+  });
+}
+
+export function useStockUse() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, delta }: { id: string; delta: number }) => api<StockItem>(`/api/stock/${id}/use`, { method: "POST", body: { delta } }),
+    onSuccess: (item) => upsertStock(qc, item),
+  });
+}
+
+export function useDeleteStockItem() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api(`/api/stock/${id}`, { method: "DELETE" }),
+    onSuccess: (_d, id) => qc.setQueryData<StockItem[]>(qk.stock, (l) => l?.filter((x) => x.id !== id)),
   });
 }
