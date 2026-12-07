@@ -6,18 +6,28 @@ import { FloatingInput } from "../ui/Field";
 import { Logo } from "../ui/Logo";
 import s from "./LoginPage.module.css";
 
-/** Layout das telas de acesso: formulário à esquerda; no desktop, painel da marca à direita. */
+/**
+ * Layout das telas de acesso. Identidade de papelaria criativa (insumos Mimo Crafts):
+ * foto "flat lay" de materiais gerada no Magnific, papel pontilhado de bullet journal e fita washi.
+ * Desktop: formulário à esquerda + painel com a foto. Celular: a foto vira uma faixa no topo.
+ */
 function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <main className={s.page}>
+      <div className={s.banner} aria-hidden="true" />
       <section className={s.formSide}>
         <div className={s.logo}><Logo /></div>
-        <div className={s.box}>{children}</div>
-        <p className={s.foot}>Papeloteca · Painel de pedidos</p>
+        <div className={s.box}>
+          <span className={s.tape} aria-hidden="true" />
+          {children}
+        </div>
+        <p className={s.foot}>Papeloteca · ateliê de pedidos</p>
       </section>
       <aside className={s.brandSide} aria-hidden="true">
-        <img src="/brand/logo-mark.svg" alt="" className={s.mark} />
-        <p className={s.tagline}>Briefings e pedidos<br />num só lugar.</p>
+        <div className={s.tag}>
+          <p className={s.tagline}>Do briefing à entrega,<br />cada pedido com carinho.</p>
+          <p className={s.tagSub}>Papel, cola, tesoura e organização.</p>
+        </div>
       </aside>
     </main>
   );
@@ -52,8 +62,8 @@ export function LoginPage({ onSuccess }: { onSuccess: (user: User, password: str
 
   return (
     <AuthLayout>
-      <h1>Entrar</h1>
-      <p className={s.sub}>Acesse os briefings e o quadro de pedidos.</p>
+      <h1>Que bom te ver de novo!</h1>
+      <p className={s.sub}>Entre para acompanhar os briefings e os pedidos do ateliê.</p>
       <form className="stack" onSubmit={submit} noValidate>
         <FloatingInput
           ref={emailRef} id="email" type="email" label="E-mail" autoComplete="username" inputMode="email" autoFocus

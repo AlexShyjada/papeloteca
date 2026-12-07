@@ -1,14 +1,23 @@
-/* Telas de acesso. Celular: formulário em tela cheia. Desktop: formulário à esquerda +
-   painel da marca à direita (padrão de ferramentas como Hotjar e Dribbble, ref. Mobbin). */
-.page { min-height: 100dvh; display: grid; background: var(--surface); }
-
-.formSide {
-  display: flex; flex-direction: column; min-height: 100dvh;
-  padding: calc(var(--safe-top) + var(--s-5)) var(--s-5) calc(var(--safe-bottom) + var(--s-5));
+/* Telas de acesso — identidade de papelaria criativa.
+   Celular: faixa com a foto dos materiais + formulário em papel pontilhado.
+   Desktop: formulário à esquerda + painel com a foto (padrão split de Hotjar/Dribbble, ref. Mobbin). */
+.page {
+  min-height: 100dvh; display: grid; grid-template-rows: auto 1fr;
+  background-color: var(--surface);
+  /* papel pontilhado de bullet journal */
+  background-image: radial-gradient(color-mix(in srgb, var(--brand) 22%, transparent) 1px, transparent 1.4px);
+  background-size: 22px 22px;
 }
+.banner {
+  height: calc(150px + var(--safe-top));
+  background: #ffccdd url("/brand/login-craft-600.webp") center 30% / cover no-repeat;
+  border-radius: 0 0 var(--m3-r-xl) var(--m3-r-xl);
+}
+
+.formSide { display: flex; flex-direction: column; padding: var(--s-5) var(--s-5) calc(var(--safe-bottom) + var(--s-5)); }
 .logo { --logo-h: 44px; }
-.box { width: 100%; max-width: 380px; margin: auto 0; padding: var(--s-6) 0; }
-.box h1 { font-size: var(--fs-3xl); font-weight: 800; letter-spacing: -0.02em; }
+.box { position: relative; width: 100%; max-width: 400px; margin: var(--s-5) 0 auto; }
+.box h1 { font-size: var(--fs-2xl); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
 .sub { color: var(--text-secondary); margin: var(--s-2) 0 var(--s-5); }
 .submit { margin-top: var(--s-2); }
 .hint { margin-top: var(--s-4); color: var(--text-secondary); font-size: var(--fs-sm); }
@@ -16,19 +25,48 @@
   margin-top: var(--s-4); padding: 0; border: 0; background: none; cursor: pointer;
   color: var(--text); font-size: var(--fs-sm); font-weight: 600; text-decoration: underline;
 }
-.foot { color: var(--text-secondary); font-size: var(--fs-xs); }
+.foot { margin-top: var(--s-6); color: var(--text-secondary); font-size: var(--fs-xs); }
+
+/* Fita washi (decorativa) */
+.tape { display: none; }
 
 .brandSide { display: none; }
 
+@media (min-width: 744px) {
+  .banner { height: 200px; margin: var(--s-3) var(--s-3) 0; border-radius: var(--r-lg); background-image: url("/brand/login-craft.webp"); }
+  .formSide { align-items: center; padding: var(--s-6); }
+  .logo { align-self: flex-start; }
+  .box {
+    margin: var(--s-6) auto auto; padding: var(--s-7) var(--s-6) var(--s-6);
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-md);
+  }
+  .tape {
+    display: block; position: absolute; top: -14px; left: 50%; width: 120px; height: 28px; transform: translateX(-50%) rotate(-3deg);
+    background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--brand) 55%, transparent) 0 8px, color-mix(in srgb, #ffccdd 80%, transparent) 8px 16px);
+    opacity: 0.85; border-radius: 2px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    -webkit-mask: linear-gradient(90deg, transparent 0 3px, #000 3px calc(100% - 3px), transparent calc(100% - 3px)); /* bordas "rasgadas" */
+  }
+  .foot { align-self: flex-start; }
+}
+
 @media (min-width: 950px) {
-  .page { grid-template-columns: minmax(440px, 1fr) 1fr; }
+  .page { grid-template-rows: none; grid-template-columns: minmax(460px, 1fr) minmax(0, 1.1fr); }
+  .banner { display: none; }
   .formSide { padding: var(--s-6) var(--s-8); }
   .box { margin: auto; }
   .brandSide {
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-6);
-    margin: var(--s-3); border-radius: var(--r-lg);
-    background: #ffccdd; /* rosa claro da identidade (quadro "Social Media Logo") */
+    display: grid; place-items: center; margin: var(--s-3); border-radius: var(--r-lg); overflow: hidden;
+    background: #ffccdd url("/brand/login-craft.webp") center / cover no-repeat;
   }
-  .mark { width: auto; height: min(40vh, 320px); }
-  .tagline { color: #650122; font-size: var(--fs-2xl); font-weight: 800; line-height: 1.2; text-align: center; letter-spacing: -0.01em; }
+  .tag {
+    max-width: 380px; padding: var(--s-6) var(--s-5); text-align: center;
+    background: rgba(255, 246, 249, 0.82); border-radius: var(--r-md);
+    box-shadow: 0 10px 30px rgba(101, 1, 34, 0.12); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  }
+  .tagline { color: #650122; font-size: var(--fs-2xl); font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; }
+  .tagSub { margin-top: var(--s-2); color: #910836; font-size: var(--fs-sm); }
+}
+
+@media (prefers-color-scheme: dark) {
+  .page { background-image: radial-gradient(color-mix(in srgb, var(--brand) 16%, transparent) 1px, transparent 1.4px); }
 }
