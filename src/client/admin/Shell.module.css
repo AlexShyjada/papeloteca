@@ -113,7 +113,10 @@
 
   .pageHead { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
   .pageHeadAction { display: block; }
-  .pageHead { display: flex; align-items: flex-end; gap: var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-5); }
+  .pageHead { display: flex; align-items: center; gap: var(--s-3) var(--s-5); flex-wrap: wrap; margin-bottom: var(--s-5); }
+  .pageHead > div:first-child { flex: 1 1 320px; min-width: 0; }
+  .pageHead > :global(.spacer) { display: none; }
+  .pageHeadAction { flex: none; }
   .pageHead p { margin-top: var(--s-1); color: var(--text-secondary); }
   .pageHeadMobileText { display: none; }
 }

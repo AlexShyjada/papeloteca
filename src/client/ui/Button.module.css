@@ -36,9 +36,10 @@
   .btn::after { display: none; }
   .btn:active:not(:disabled) { transform: scale(0.96); }
   .btn:disabled { opacity: 1; }
-  .primary { background: var(--brand-gradient); color: #fff; }
-  .primary:hover:not(:disabled) { background: var(--brand-strong); box-shadow: none; }
-  .primary:disabled { background: var(--border); color: var(--surface); }
+  /* Cor sólida por baixo do degradê: no hover só o degradê sai, sem o fundo passar por transparente (piscava) */
+  .primary { background-color: var(--brand-strong); background-image: var(--brand-gradient); color: #fff; }
+  .primary:hover:not(:disabled) { background-image: none; box-shadow: none; }
+  .primary:disabled { background-color: var(--border); background-image: none; color: var(--surface); }
   .dark { background: var(--text); color: var(--surface); }
   .dark:hover:not(:disabled) { background: #000; }
   .outline { background: var(--surface); border-color: var(--text); color: var(--text); }

@@ -52,6 +52,7 @@ export function UsersPage() {
         <ErrorState error={users.error} onRetry={() => users.refetch()} />
       ) : (
         <ul className={s.list}>
+          <li className={s.head} aria-hidden="true"><span>Usuário</span><span>Papel e acesso</span><span /></li>
           {users.data.map((u) => {
             const self = u.id === me.id;
             return (
@@ -60,14 +61,15 @@ export function UsersPage() {
                 <div className={s.grow}>
                   <div className={s.name}>{u.name}{self && <span className="muted"> (você)</span>}</div>
                   <div className={s.email}>{u.email}</div>
-                  <div className={s.tags}>
+                </div>
+                <div className={s.tags}>
                     <Badge tone={u.role === "admin" ? "success" : "off"}>{USER_ROLE_LABELS[u.role]}</Badge>
                     {u.must_change_password && !self && (
                       <button type="button" className={s.pendingBtn} onClick={() => resend(u)} title="Gerar e enviar um link novo">
                         <Icon name="mail" size={14} />Convite pendente · reenviar
                       </button>
                     )}
-                  </div>
+                    {!u.must_change_password && <span className={s.active}><Icon name="check" size={14} />Acesso ativo</span>}
                 </div>
                 <div className={s.actions}>
                   <IconButton icon="edit" label={`Editar ${u.name}`} onClick={() => setEditing({ user: u })} />

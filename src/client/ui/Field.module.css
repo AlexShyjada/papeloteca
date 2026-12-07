@@ -66,10 +66,10 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
   background: var(--m3-outline); transform: translateY(-50%);
   transition: all 250ms var(--m3-ease);
 }
-.switch input:checked + .track { background: var(--m3-primary); border-color: var(--m3-primary); }
-.switch input:checked + .track::after { left: 22px; width: 24px; height: 24px; background: var(--m3-on-primary); }
+.switch input:checked + .track { background: var(--brand-strong); border-color: var(--brand-strong); }
+.switch input:checked + .track::after { left: 22px; width: 24px; height: 24px; background: #fff; }
 .switch:active .track::after { width: 28px; height: 28px; }
-.switch input:focus-visible + .track { outline: 2px solid var(--m3-primary); outline-offset: 2px; }
+.switch input:focus-visible + .track { outline: 2px solid var(--brand); outline-offset: 2px; }
 
 /* ---------- Tablet/desktop: campos no estilo Airbnb ---------- */
 @media (min-width: 744px) {
@@ -106,8 +106,8 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
   .switch { min-height: 44px; }
   .track { width: 48px; height: 32px; border: 0; background: var(--border-strong); }
   .track::after { top: 2px; left: 2px; width: 28px; height: 28px; transform: none; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); }
-  .switch input:checked + .track { background: var(--text); }
+  .switch input:checked + .track { background: var(--brand-strong); }
   .switch input:checked + .track::after { left: 18px; width: 28px; height: 28px; background: #fff; }
   .switch:active .track::after { width: 28px; height: 28px; }
-  .switch input:focus-visible + .track { outline-color: var(--text); }
+  .switch input:focus-visible + .track { outline-color: var(--brand); }
 }
