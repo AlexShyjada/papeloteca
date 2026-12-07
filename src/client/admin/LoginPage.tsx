@@ -21,12 +21,11 @@ function AuthLayout({ children }: { children: ReactNode }) {
           <span className={s.tape} aria-hidden="true" />
           {children}
         </div>
-        <p className={s.foot}>Papeloteca · ateliê de pedidos</p>
+        <p className={s.foot}>© Papeloteca</p>
       </section>
       <aside className={s.brandSide} aria-hidden="true">
         <div className={s.tag}>
-          <p className={s.tagline}>Do briefing à entrega,<br />cada pedido com carinho.</p>
-          <p className={s.tagSub}>Papel, cola, tesoura e organização.</p>
+          <p className={s.tagline}>Feito à mão,<br />com carinho.</p>
         </div>
       </aside>
     </main>
@@ -63,7 +62,7 @@ export function LoginPage({ onSuccess }: { onSuccess: (user: User, password: str
   return (
     <AuthLayout>
       <h1>Que bom te ver de novo!</h1>
-      <p className={s.sub}>Entre para acompanhar os briefings e os pedidos do ateliê.</p>
+      <p className={s.sub}>Entre com seu e-mail e senha.</p>
       <form className="stack" onSubmit={submit} noValidate>
         <FloatingInput
           ref={emailRef} id="email" type="email" label="E-mail" autoComplete="username" inputMode="email" autoFocus
@@ -75,7 +74,6 @@ export function LoginPage({ onSuccess }: { onSuccess: (user: User, password: str
         />
         <Button type="submit" block loading={loading} className={s.submit}>Entrar</Button>
       </form>
-      <p className={s.hint}>Esqueceu a senha? Peça a um administrador para resetar.</p>
     </AuthLayout>
   );
 }

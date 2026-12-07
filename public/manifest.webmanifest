@@ -1,7 +1,7 @@
 {
-  "name": "Papeloteca — Pedidos",
+  "name": "Papeloteca",
   "short_name": "Papeloteca",
-  "description": "Briefings e quadro de pedidos",
+  "description": "Papeloteca",
   "id": "/",
   "start_url": "/",
   "scope": "/",
