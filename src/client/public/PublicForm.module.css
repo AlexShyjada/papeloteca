@@ -75,3 +75,70 @@
   .thumb { border-radius: var(--r-sm); }
   .progress { background: var(--brand); }
 }
+
+/* =====================================================================
+   Formulário em etapas (padrão Typeform): uma pergunta por tela
+   ===================================================================== */
+.stepPage { min-height: 100dvh; display: flex; flex-direction: column; background: var(--surface); }
+.stepTop {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s-3);
+  height: calc(56px + var(--safe-top)); padding: var(--safe-top) var(--s-4) 0; --logo-h: 32px;
+}
+.counter { font-size: var(--fs-sm); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.progressTrack { height: 4px; background: var(--m3-surface-container-high); }
+.progressTrack span { display: block; height: 100%; background: var(--brand); border-radius: 0 4px 4px 0; transition: width 300ms var(--ease); }
+
+.stepForm { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 640px; margin: 0 auto; padding: var(--s-6) var(--s-4) calc(96px + var(--safe-bottom)); }
+.stepBody { flex: 1; display: flex; flex-direction: column; justify-content: center; animation: stepIn 260ms var(--ease) both; }
+.stepBody[data-dir="-1"] { animation-name: stepBack; }
+@keyframes stepIn { from { opacity: 0; transform: translateY(16px); } }
+@keyframes stepBack { from { opacity: 0; transform: translateY(-16px); } }
+@media (prefers-reduced-motion: reduce) { .stepBody { animation: none; } .progressTrack span { transition: none; } }
+
+.introStep h1 { font-size: var(--fs-3xl); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+.introStep h1:focus, [data-step-title]:focus { outline: none; }
+.lead { margin-top: var(--s-4); color: var(--text-secondary); font-size: var(--fs-lg); line-height: 1.5; white-space: pre-wrap; }
+.meta { display: inline-flex; align-items: center; gap: var(--s-2); margin-top: var(--s-5); color: var(--text-secondary); font-size: var(--fs-sm); }
+
+.stepFieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.stepTitle, .stepField > label, .stepField > legend, .stepField > span:first-child {
+  display: block; padding: 0; margin-bottom: var(--s-3); font-size: var(--fs-xl); font-weight: 700; line-height: 1.3; letter-spacing: -0.01em;
+}
+.stepHelp, .stepField > p:first-of-type { margin: calc(-1 * var(--s-1)) 0 var(--s-5); color: var(--text-secondary); font-size: var(--fs-md); }
+.titleInner { display: inline; }
+.stepNum { display: inline-flex; align-items: center; gap: 2px; margin-right: var(--s-2); color: var(--brand-strong); font-size: var(--fs-md); font-weight: 700; vertical-align: 0.1em; }
+.arrow { transform: rotate(180deg); }
+.letterChoices { gap: var(--s-2); }
+.letter {
+  flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: var(--s-1);
+  border: 1px solid var(--border-strong); border-radius: 6px; font-size: var(--fs-xs); font-weight: 700; color: var(--text-secondary);
+}
+
+.alert { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-4); color: var(--error); font-size: var(--fs-sm); }
+
+.stepNav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  display: flex; align-items: center; gap: var(--s-2);
+  padding: var(--s-3) var(--s-4) calc(var(--s-3) + var(--safe-bottom));
+  background: var(--surface); border-top: 1px solid var(--m3-outline-variant);
+}
+.enterHint { display: none; font-size: var(--fs-xs); color: var(--text-secondary); }
+
+@media (min-width: 744px) {
+  .stepTop { height: 64px; padding: 0 var(--gutter); --logo-h: 36px; }
+  .stepForm { padding: var(--s-8) var(--s-5) var(--s-7); }
+  .stepBody { flex: none; justify-content: flex-start; padding-top: 8vh; }
+  .introStep h1 { font-size: 2.5rem; }
+  .stepTitle, .stepField > label, .stepField > legend, .stepField > span:first-child { font-size: var(--fs-2xl); }
+  .letterChoices { max-width: 480px; }
+  .stepNav { position: static; justify-content: flex-start; gap: var(--s-3); padding: var(--s-6) 0 0; background: none; border: 0; }
+  .stepNav > button[type="submit"] { order: 1; }
+  .stepNav > .enterHint { order: 2; }
+  .stepNav > :global(.spacer) { order: 3; }
+  .stepNav > button:not([type="submit"]) { order: 4; }
+  .stepNav button[type="submit"] { min-width: 160px; }
+  .stepNum { color: var(--brand); }
+}
+@media (pointer: fine) and (min-width: 744px) { .enterHint { display: inline; } }
+.keyHint { display: none; }
+@media (pointer: fine) { .keyHint { display: inline; } }

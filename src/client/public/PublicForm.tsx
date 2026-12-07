@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { AnswerValue, PublicFormData, Question } from "../../shared/types";
 import { api, ApiError, errorMessage } from "../lib/api";
 import { Button } from "../ui/Button";
@@ -11,8 +11,12 @@ import s from "./PublicForm.module.css";
 
 const slug = location.pathname.split("/").filter(Boolean)[1] ?? "";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const DRAFT_KEY = `briefing-draft:${slug}`;
 
 type Errors = Record<string, string>;
+type Contact = { client_name: string; client_email: string; title: string };
+/** Etapas: abertura → seus dados → uma pergunta por etapa. */
+type Step = { kind: "intro" } | { kind: "contact" } | { kind: "question"; q: Question; n: number };
 
 export function PublicForm() {
   const [form, setForm] = useState<PublicFormData | null>(null);
@@ -25,22 +29,19 @@ export function PublicForm() {
       .catch((e) => setLoadError(errorMessage(e)));
   }, []);
 
-  return (
-    <div className={s.page}>
-      <header className={s.top}><Logo /></header>
-      <main className={s.main}>
-        {loadError ? (
-          <EmptyState icon="alert" title="Formulário indisponível" text={loadError} />
-        ) : done !== null ? (
-          <Success message={done} />
-        ) : !form ? (
-          <><Skeleton style={{ height: 40, width: "70%" }} /><Skeleton style={{ height: 240, marginTop: 24 }} /></>
-        ) : (
-          <BriefingForm form={form} onDone={setDone} />
-        )}
-      </main>
-    </div>
-  );
+  if (loadError || done !== null || !form) {
+    return (
+      <div className={s.page}>
+        <header className={s.top}><Logo /></header>
+        <main className={s.main}>
+          {loadError ? <EmptyState icon="alert" title="Formulário indisponível" text={loadError} />
+            : done !== null ? <Success message={done} />
+            : <><Skeleton style={{ height: 40, width: "70%" }} /><Skeleton style={{ height: 240, marginTop: 24 }} /></>}
+        </main>
+      </div>
+    );
+  }
+  return <StepForm form={form} onDone={(m) => { sessionStorage.removeItem(DRAFT_KEY); setDone(m); }} />;
 }
 
 function Success({ message }: { message: string }) {
@@ -55,65 +56,123 @@ function Success({ message }: { message: string }) {
   );
 }
 
-function BriefingForm({ form, onDone }: { form: PublicFormData; onDone: (msg: string) => void }) {
-  const [contact, setContact] = useState({ client_name: "", client_email: "", title: "" });
-  const [answers, setAnswers] = useState<Record<string, AnswerValue>>({});
+function loadDraft(): { contact: Contact; answers: Record<string, AnswerValue> } | null {
+  try { return JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null"); } catch { return null; }
+}
+
+function StepForm({ form, onDone }: { form: PublicFormData; onDone: (msg: string) => void }) {
+  const draft = useMemo(loadDraft, []);
+  const [contact, setContact] = useState<Contact>(draft?.contact ?? { client_name: "", client_email: "", title: "" });
+  const [answers, setAnswers] = useState<Record<string, AnswerValue>>(draft?.answers ?? {});
   const [uploads, setUploads] = useState<Record<string, UploadItem[]>>({});
   const [errors, setErrors] = useState<Errors>({});
-  const [summary, setSummary] = useState("");
+  const [index, setIndex] = useState(0);
+  const [dir, setDir] = useState<1 | -1>(1);
   const [sending, setSending] = useState(false);
+  const [alert, setAlert] = useState("");
   const honeypot = useRef<HTMLInputElement>(null);
-  const summaryRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
 
+  const steps = useMemo<Step[]>(() => [
+    { kind: "intro" }, { kind: "contact" },
+    ...form.questions.map((q, i) => ({ kind: "question" as const, q, n: i + 1 })),
+  ], [form.questions]);
+  const step = steps[index];
+  const isLast = index === steps.length - 1;
+  const total = steps.length - 1; // a abertura não conta no progresso
   const pending = Object.values(uploads).flat().filter((u) => u.status === "uploading").length;
+
+  // Rascunho na sessão: recarregar a página não perde o que já foi digitado (imagens precisam ser reenviadas)
+  useEffect(() => { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ contact, answers })); }, [contact, answers]);
+
+  // Ao trocar de etapa, o foco vai para o primeiro campo (ou para o título, em toque)
+  useEffect(() => {
+    const root = bodyRef.current;
+    if (!root) return;
+    window.scrollTo({ top: 0 });
+    const field = root.querySelector<HTMLElement>("input:not([type=hidden]):not([tabindex='-1']), textarea, select");
+    const heading = root.querySelector<HTMLElement>("h1, h2, legend, label");
+    if (index > 0 && field && matchMedia("(pointer: fine)").matches) field.focus({ preventScroll: true });
+    else (root.querySelector<HTMLElement>("[data-step-title]") ?? heading)?.focus({ preventScroll: true });
+  }, [index]);
+
+  // Enter avança de qualquer lugar da etapa (exceto em textarea, botões, links e listas de opções)
+  const nextRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
+      const t = e.target as HTMLElement;
+      const inChoice = t.matches("input[type=radio], input[type=checkbox]");
+      // Atalho de letra (A, B, C…) marca a opção correspondente, como no Typeform
+      if (/^[a-z]$/i.test(e.key) && (inChoice || !t.closest("input, textarea, select, [contenteditable]"))) {
+        const opts = bodyRef.current?.querySelectorAll<HTMLInputElement>("input[type=radio], input[type=checkbox]");
+        const opt = opts?.[e.key.toUpperCase().charCodeAt(0) - 65];
+        if (opt) { e.preventDefault(); opt.click(); opt.focus(); }
+        return;
+      }
+      if (e.key !== "Enter" || e.shiftKey) return;
+      if (!inChoice && t.closest("textarea, button, a, select, input, [role=listbox], dialog")) return;
+      e.preventDefault();
+      nextRef.current();
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, []);
+
   const clearError = (key: string) => errors[key] && setErrors(({ [key]: _, ...rest }) => rest);
-  const setAnswer = (id: string, v: AnswerValue) => { setAnswers((a) => ({ ...a, [id]: v })); clearError(id); };
+  const setAnswer = (id: string, v: AnswerValue) => { setAnswers((a) => ({ ...a, [id]: v })); clearError(id); setAlert(""); };
 
-  function collect() {
-    const out: Record<string, AnswerValue> = {};
-    for (const q of form.questions) {
-      out[q.id] = q.type === "images"
-        ? (uploads[q.id] ?? []).filter((u) => u.status === "done").map((u) => u.id!)
-        : typeof answers[q.id] === "string" ? (answers[q.id] as string).trim() : answers[q.id] ?? "";
-    }
-    return out;
-  }
+  const valueOf = (q: Question): AnswerValue => q.type === "images"
+    ? (uploads[q.id] ?? []).filter((u) => u.status === "done").map((u) => u.id!)
+    : typeof answers[q.id] === "string" ? (answers[q.id] as string).trim() : answers[q.id] ?? "";
 
-  function validate(values: Record<string, AnswerValue>): Errors {
+  function validateStep(st: Step): Errors {
     const e: Errors = {};
-    if (!contact.client_name.trim()) e.client_name = "Informe seu nome.";
-    if (!EMAIL.test(contact.client_email.trim())) e.client_email = "Informe um e-mail válido.";
-    if (!contact.title.trim()) e.title = "Dê um nome para o pedido.";
-    for (const q of form.questions) {
-      const v = values[q.id];
+    if (st.kind === "contact") {
+      if (!contact.client_name.trim()) e.client_name = "Informe seu nome.";
+      if (!EMAIL.test(contact.client_email.trim())) e.client_email = "Informe um e-mail válido.";
+      if (!contact.title.trim()) e.title = "Dê um nome para o pedido.";
+    }
+    if (st.kind === "question") {
+      const { q } = st;
+      const v = valueOf(q);
       const empty = v == null || v === "" || (Array.isArray(v) && !v.length);
-      if (q.required && empty) e[q.id] = q.type === "images" ? "Envie ao menos uma imagem." : "Resposta obrigatória.";
+      if (q.required && empty) e[q.id] = q.type === "images" ? "Envie ao menos uma imagem." : "Esta resposta é obrigatória.";
       else if (!empty && q.type === "email" && !EMAIL.test(String(v))) e[q.id] = "E-mail inválido.";
       else if (!empty && q.type === "url" && !/^https?:\/\/\S+$/.test(String(v))) e[q.id] = "Comece o link com https://";
-      if (q.type === "images" && uploads[q.id]?.some((u) => u.status === "error")) e[q.id] = "Remova as imagens com erro antes de enviar.";
+      if (q.type === "images" && uploads[q.id]?.some((u) => u.status === "error")) e[q.id] = "Remova as imagens com erro para continuar.";
     }
     return e;
   }
 
-  function showErrors(e: Errors) {
-    setErrors(e);
-    const n = Object.keys(e).length;
-    setSummary(`${n === 1 ? "1 campo precisa" : `${n} campos precisam`} de atenção.`);
-    // Leva o foco ao primeiro campo com erro
-    requestAnimationFrame(() => {
-      const first = document.querySelector<HTMLElement>(`[data-q="${CSS.escape(Object.keys(e)[0])}"]`);
-      first?.scrollIntoView({ behavior: "smooth", block: "center" });
-      first?.querySelector<HTMLElement>("input, textarea, select")?.focus({ preventScroll: true });
-    });
+  function go(to: number) {
+    setDir(to > index ? 1 : -1);
+    setAlert("");
+    setIndex(Math.max(0, Math.min(steps.length - 1, to)));
   }
 
-  async function submit(ev: FormEvent) {
-    ev.preventDefault();
-    if (pending) { setSummary(""); return; }
-    const values = collect();
-    const e = validate(values);
-    if (Object.keys(e).length) return showErrors(e);
-    setSummary("");
+  function focusFirstError() {
+    requestAnimationFrame(() => bodyRef.current?.querySelector<HTMLElement>("[aria-invalid=true], fieldset input, [role=group] input")?.focus());
+  }
+
+  function next(ev?: FormEvent) {
+    ev?.preventDefault();
+    const e = validateStep(step);
+    if (Object.keys(e).length) { setErrors((x) => ({ ...x, ...e })); focusFirstError(); return; }
+    if (!isLast) return go(index + 1);
+    submit();
+  }
+
+  nextRef.current = () => next();
+
+  async function submit() {
+    if (pending) { setAlert(`Aguarde: enviando ${pending} ${pending === 1 ? "imagem" : "imagens"}…`); return; }
+    // Revalida tudo: volta para a primeira etapa com problema
+    for (let i = 1; i < steps.length; i++) {
+      const e = validateStep(steps[i]);
+      if (Object.keys(e).length) { setErrors((x) => ({ ...x, ...e })); go(i); return; }
+    }
+    const values = Object.fromEntries(form.questions.map((q) => [q.id, valueOf(q)]));
     setSending(true);
     try {
       const res = await api<{ message: string }>(`/api/public/forms/${slug}/submissions`, {
@@ -123,120 +182,129 @@ function BriefingForm({ form, onDone }: { form: PublicFormData; onDone: (msg: st
       onDone(res.message);
     } catch (err) {
       setSending(false);
-      if (err instanceof ApiError && err.details?.fields) showErrors(err.details.fields);
-      else { setSummary(errorMessage(err)); requestAnimationFrame(() => summaryRef.current?.focus()); }
+      const fields = err instanceof ApiError ? err.details?.fields : undefined;
+      if (fields) {
+        setErrors(fields);
+        const first = Object.keys(fields)[0];
+        const at = steps.findIndex((st) => (st.kind === "question" && st.q.id === first) || (st.kind === "contact" && first in contact));
+        if (at > 0) go(at);
+      } else setAlert(errorMessage(err));
     }
   }
 
-  return (
-    <form onSubmit={submit} noValidate>
-      <div className={s.intro}>
-        <h1>{form.title}</h1>
-        {form.description && <p>{form.description}</p>}
-        <p className="small"><span className={s.req}>*</span> Campos obrigatórios</p>
+  const progress = Math.round((index / total) * 100);
+  const minutes = Math.max(1, Math.round((form.questions.length * 30 + 45) / 60));
+
+  let body: ReactNode;
+  if (step.kind === "intro") {
+    body = (
+      <div className={s.introStep}>
+        <h1 data-step-title tabIndex={-1}>{form.title}</h1>
+        {form.description && <p className={s.lead}>{form.description}</p>}
+        <p className={s.meta}><Icon name="calendar" size={16} />Leva cerca de {minutes} min · {form.questions.length + 1} etapas<span className={s.keyHint}> · pressione Enter para avançar</span></p>
       </div>
-
-      {summary && (
-        <div className={s.summary} role="alert" tabIndex={-1} ref={summaryRef}>
-          <Icon name="alert" /><strong>{summary}</strong>
-        </div>
-      )}
-
-      <section className={s.section} aria-labelledby="sec-contato">
-        <h2 className={s.sectionTitle} id="sec-contato">Seus dados</h2>
+    );
+  } else if (step.kind === "contact") {
+    body = (
+      <fieldset className={s.stepFieldset}>
+        <legend className={s.stepTitle} data-step-title tabIndex={-1}>
+          <span className={s.stepNum}>1 <Icon name="left" size={14} className={s.arrow} /></span>Primeiro, seus dados
+        </legend>
+        <p className={s.stepHelp}>Para a gente saber com quem falar sobre o pedido.</p>
         <div className="stack">
           {([
-            ["client_name", "Nome", "text", "name", 120],
+            ["client_name", "Seu nome", "text", "name", 120],
             ["client_email", "E-mail", "email", "email", 200],
             ["title", "Nome do pedido ou projeto", "text", "off", 200],
           ] as const).map(([key, label, type, autoComplete, max]) => (
-            <div key={key} data-q={key}>
-              <FloatingInput
-                id={key}
-                label={label}
-                type={type}
-                inputMode={type === "email" ? "email" : undefined}
-                autoComplete={autoComplete}
-                maxLength={max}
-                required
-                value={contact[key]}
-                error={errors[key]}
-                onChange={(e) => { setContact((c) => ({ ...c, [key]: e.target.value })); clearError(key); }}
-              />
-            </div>
+            <FloatingInput key={key} id={key} label={label} type={type} inputMode={type === "email" ? "email" : undefined}
+              autoComplete={autoComplete} maxLength={max} required value={contact[key]} error={errors[key]}
+              onChange={(e) => { setContact((c) => ({ ...c, [key]: e.target.value })); clearError(key); }} />
           ))}
         </div>
-      </section>
+      </fieldset>
+    );
+  } else {
+    const { q, n } = step;
+    body = (
+      <QuestionField
+        q={q} n={n + 1} value={answers[q.id]} error={errors[q.id]} onChange={(v) => setAnswer(q.id, v)}
+        onEnter={() => next()}
+        uploader={(ids) => (
+          <ImageUploader slug={slug} maxFiles={q.config.max_files ?? 5} maxBytes={form.limits.max_upload_bytes} types={form.limits.image_types}
+            labelId={ids.labelId} describedBy={ids.describedBy} items={uploads[q.id] ?? []}
+            onChange={(fn) => { setUploads((u) => ({ ...u, [q.id]: fn(u[q.id] ?? []) })); clearError(q.id); }}
+            onError={(msg) => setErrors((e) => ({ ...e, [q.id]: msg }))} />
+        )}
+      />
+    );
+  }
 
-      {form.questions.length > 0 && (
-        <section className={s.section} aria-labelledby="sec-briefing">
-          <h2 className={s.sectionTitle} id="sec-briefing">Briefing</h2>
-          <div className={s.questions}>
-            {form.questions.map((q) => (
-              <div key={q.id} data-q={q.id}>
-                <QuestionField
-                  q={q}
-                  value={answers[q.id]}
-                  error={errors[q.id]}
-                  onChange={(v) => setAnswer(q.id, v)}
-                  uploader={(ids) => (
-                    <ImageUploader
-                      slug={slug}
-                      maxFiles={q.config.max_files ?? 5}
-                      maxBytes={form.limits.max_upload_bytes}
-                      types={form.limits.image_types}
-                      labelId={ids.labelId}
-                      describedBy={ids.describedBy}
-                      items={uploads[q.id] ?? []}
-                      onChange={(fn) => { setUploads((u) => ({ ...u, [q.id]: fn(u[q.id] ?? []) })); clearError(q.id); }}
-                      onError={(msg) => setErrors((e) => ({ ...e, [q.id]: msg }))}
-                    />
-                  )}
-                />
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <div className={s.honeypot} aria-hidden="true">
-        <label>Website <input ref={honeypot} name="website" tabIndex={-1} autoComplete="off" /></label>
+  return (
+    <div className={s.stepPage}>
+      <header className={s.stepTop}>
+        <Logo />
+        {index > 0 && <span className={s.counter}>Etapa {index} de {total}</span>}
+      </header>
+      <div className={s.progressTrack} role="progressbar" aria-label="Progresso do briefing" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
+        <span style={{ width: `${progress}%` }} />
       </div>
 
-      <div className={s.footer}>
-        <Button type="submit" block loading={sending} disabled={pending > 0}>Enviar briefing</Button>
-        <span className={s.status} aria-live="polite">{pending ? `Enviando ${pending} ${pending === 1 ? "imagem" : "imagens"}…` : ""}</span>
-      </div>
-    </form>
+      <form className={s.stepForm} onSubmit={next} noValidate>
+        <div key={index} ref={bodyRef} className={s.stepBody} data-dir={dir}>{body}</div>
+
+        {alert && <p className={s.alert} role="alert"><Icon name="alert" size={18} />{alert}</p>}
+
+        <div className={s.honeypot} aria-hidden="true">
+          <label>Website <input ref={honeypot} name="website" tabIndex={-1} autoComplete="off" /></label>
+        </div>
+
+        <div className={s.stepNav}>
+          {index > 0 && <Button variant="ghost" icon="left" onClick={() => go(index - 1)}>Voltar</Button>}
+          <span className="spacer" />
+          <span className={s.enterHint} aria-hidden="true">{step.kind === "question" && step.q.type === "long_text" ? "Ctrl + Enter ↵" : "Enter ↵"}</span>
+          <Button type="submit" loading={sending} disabled={isLast && pending > 0}>
+            {index === 0 ? "Começar" : isLast ? "Enviar briefing" : "Continuar"}
+          </Button>
+        </div>
+        <span className="sr-only" aria-live="polite">{pending ? `Enviando ${pending} ${pending === 1 ? "imagem" : "imagens"}` : ""}</span>
+      </form>
+    </div>
   );
 }
 
 interface QuestionFieldProps {
   q: Question;
+  n: number;
   value: AnswerValue | undefined;
   error?: string;
   onChange: (v: AnswerValue) => void;
-  uploader: (ids: { labelId: string; describedBy?: string }) => React.ReactNode;
+  onEnter: () => void;
+  uploader: (ids: { labelId: string; describedBy?: string }) => ReactNode;
 }
 
-function QuestionField({ q, value, error, onChange, uploader }: QuestionFieldProps) {
-  const common = { label: q.label, help: q.help || undefined, error, required: q.required };
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+function QuestionField({ q, n, value, error, onChange, onEnter, uploader }: QuestionFieldProps) {
+  const title = (
+    <span data-step-title tabIndex={-1} className={s.titleInner}>
+      <span className={s.stepNum}>{n} <Icon name="left" size={14} className={s.arrow} /></span>{q.label}
+    </span>
+  );
+  const common = { label: title, help: q.help || undefined, error, required: q.required, className: s.stepField };
   const choices = q.config.choices ?? [];
 
   if (q.type === "single_choice" || q.type === "multiple_choice") {
     const multi = q.type === "multiple_choice";
     const selected = multi ? ((value as string[]) ?? []) : value;
     return (
-      <Field {...common} as="fieldset" label={<>{q.label}{multi && <span className="muted small" style={{ fontWeight: 400 }}> (escolha quantas quiser)</span>}</>}>
+      <Field {...common} as="fieldset" help={[q.help, multi ? "Escolha quantas quiser." : ""].filter(Boolean).join(" ") || undefined}>
         {() => (
-          <div className={choicesClass}>
-            {choices.map((c) => (
+          <div className={`${choicesClass} ${s.letterChoices}`}>
+            {choices.map((c, i) => (
               <Choice
-                key={c}
-                type={multi ? "checkbox" : "radio"}
-                name={q.id}
-                value={c}
-                label={c}
+                key={c} type={multi ? "checkbox" : "radio"} name={q.id} value={c}
+                label={<><span className={s.letter} aria-hidden="true">{LETTERS[i]}</span>{c}</>}
                 checked={multi ? (selected as string[]).includes(c) : selected === c}
                 onChange={(e) => {
                   if (!multi) return onChange(c);
@@ -252,26 +320,18 @@ function QuestionField({ q, value, error, onChange, uploader }: QuestionFieldPro
   }
 
   if (q.type === "images") {
-    return (
-      <Field {...common} as="div">
-        {(f) => uploader({ labelId: `${f.id}-label`, describedBy: f.describedBy })}
-      </Field>
-    );
+    return <Field {...common} as="div">{(f) => uploader({ labelId: `${f.id}-label`, describedBy: f.describedBy })}</Field>;
   }
 
   return (
     <Field {...common}>
       {(f) => {
-        const props = {
-          id: f.id,
-          "aria-describedby": f.describedBy,
-          "aria-invalid": f.invalid || undefined,
-          required: q.required,
-          value: (value as string) ?? "",
-        };
+        const props = { id: f.id, "aria-describedby": f.describedBy, "aria-invalid": f.invalid || undefined, required: q.required, value: (value as string) ?? "" };
         const set = (e: { target: { value: string } }) => onChange(e.target.value);
         switch (q.type) {
-          case "long_text": return <Textarea {...props} maxLength={10000} onChange={set} />;
+          case "long_text":
+            return <Textarea {...props} rows={5} maxLength={10000} onChange={set}
+              onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); onEnter(); } }} />;
           case "dropdown":
             return (
               <Select {...props} onChange={set}>
