@@ -14,6 +14,7 @@ import s from "./Shell.module.css";
 
 const NAV: { to: string; label: string; icon: IconName; adminOnly?: boolean }[] = [
   { to: "/", label: "Quadro", icon: "board" },
+  { to: "/clients", label: "Clientes", icon: "contacts" },
   { to: "/forms", label: "Formulários", icon: "form" },
   { to: "/columns", label: "Etapas", icon: "columns" },
   { to: "/users", label: "Usuários", icon: "users", adminOnly: true },

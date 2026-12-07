@@ -184,3 +184,17 @@ export function useDeleteColumn() {
     },
   });
 }
+
+// ---------- Clientes
+export const qkClients = { list: ["clients"] as const, one: (id: string) => ["clients", id] as const };
+export const useClients = () => useQuery({ queryKey: qkClients.list, queryFn: () => api<import("../../shared/types").Client[]>("/api/clients") });
+export const useClient = (id: string) =>
+  useQuery({ queryKey: qkClients.one(id), queryFn: () => api<import("../../shared/types").ClientDetail>(`/api/clients/${id}`) });
+export function useUpdateClient() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: string; name?: string; phone?: string; cpf?: string; notes?: string }) =>
+      api<import("../../shared/types").ClientDetail>(`/api/clients/${id}`, { method: "PATCH", body }),
+    onSuccess: (data) => { qc.setQueryData(qkClients.one(data.id), data); qc.invalidateQueries({ queryKey: qkClients.list, exact: true }); },
+  });
+}

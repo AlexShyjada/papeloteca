@@ -1,5 +1,5 @@
 import { type Context, Hono } from "hono";
-import { type Answer, IMAGE_TYPES, MAX_UPLOAD_BYTES, type PublicFormData } from "../../shared/types";
+import { type Answer, IMAGE_TYPES, isCPF, isPhoneBR, MAX_UPLOAD_BYTES, onlyDigits, type PublicFormData } from "../../shared/types";
 import type { AppEnv } from "../env";
 import { HttpError, isEmail, isUrl, now, parseBody, uuid } from "../http";
 import { type FormRow, getQuestions } from "../db";
@@ -80,8 +80,10 @@ publicApi.post("/forms/:slug/submissions", async (c) => {
   if (body.website) return c.json({ ok: true, message: form.success_message }, 201);
 
   const errors: Record<string, string> = {};
-  if (!body.client_name) errors.client_name = "Informe seu nome.";
+  if (body.client_name.split(/\s+/).filter(Boolean).length < 2) errors.client_name = "Informe seu nome completo.";
   if (!isEmail(body.client_email)) errors.client_email = "Informe um e-mail válido.";
+  if (!isPhoneBR(body.client_phone)) errors.client_phone = "Informe um telefone com DDD.";
+  if (body.client_cpf && !isCPF(body.client_cpf)) errors.client_cpf = "CPF inválido.";
   if (!body.title) errors.title = "Dê um nome para o pedido.";
 
   const questions = await getQuestions(c.env, form.id);
@@ -164,11 +166,18 @@ publicApi.post("/forms/:slug/submissions", async (c) => {
 
   const id = uuid();
   const t = now();
+  // Cliente: um por e-mail; cada envio atualiza nome e telefone (e o CPF, se informado)
+  const email = body.client_email.toLowerCase();
+  const clientId = await c.env.DB.prepare(
+    `INSERT INTO clients (id, name, email, phone, cpf, notes, created_at, updated_at) VALUES (?,?,?,?,?,'',?,?)
+     ON CONFLICT(email) DO UPDATE SET name = excluded.name, phone = excluded.phone, cpf = COALESCE(excluded.cpf, clients.cpf), updated_at = excluded.updated_at
+     RETURNING id`
+  ).bind(uuid(), body.client_name, email, onlyDigits(body.client_phone), body.client_cpf ? onlyDigits(body.client_cpf) : null, t, t).first<string>("id");
   await c.env.DB.batch([
     c.env.DB.prepare(
-      `INSERT INTO submissions (id, form_id, column_id, position, title, client_name, client_email, answers, notes, ip_hash, created_at, updated_at)
-       VALUES (?,?,?,?,?,?,?,?,'',?,?,?)`
-    ).bind(id, form.id, firstColumn, (minPos ?? 0) - 1, body.title, body.client_name, body.client_email, JSON.stringify(answers), hash, t, t),
+      `INSERT INTO submissions (id, form_id, column_id, position, title, client_name, client_email, client_id, answers, notes, ip_hash, created_at, updated_at)
+       VALUES (?,?,?,?,?,?,?,?,?,'',?,?,?)`
+    ).bind(id, form.id, firstColumn, (minPos ?? 0) - 1, body.title, body.client_name, email, clientId, JSON.stringify(answers), hash, t, t),
     ...uploadIds.map((uid) => c.env.DB.prepare("UPDATE uploads SET submission_id = ? WHERE id = ?").bind(id, uid)),
   ]);
   return c.json({ ok: true, message: form.success_message || "Briefing enviado com sucesso!" }, 201);

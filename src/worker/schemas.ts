@@ -7,6 +7,13 @@ const text = (max: number) => z.string().trim().max(max);
 const email = z.string().trim().toLowerCase().max(200).pipe(z.email("Digite um e-mail válido."));
 const role = z.enum(["admin", "member"]);
 
+export const clientPatchSchema = z.object({
+  name: text(120).min(1, "Informe o nome.").optional(),
+  phone: text(30).optional(),
+  cpf: text(20).optional(),
+  notes: text(4000).optional(),
+});
+
 export const loginSchema = z.object({ email, password: z.string().min(1, "Digite a senha.").max(200) });
 export const userCreateSchema = z.object({ name: text(80).min(1, "Digite o nome."), email, role });
 export const userUpdateSchema = z.object({ name: text(80).min(1, "Digite o nome.").optional(), role: role.optional() });
@@ -76,6 +83,8 @@ export const patchSubmissionSchema = z
 export const publicSubmissionSchema = z.object({
   client_name: text(120).default(""),
   client_email: text(200).default(""),
+  client_phone: text(30).default(""),
+  client_cpf: text(20).default(""),
   title: text(200).default(""),
   website: z.string().optional(),
   answers: z.record(z.string(), z.unknown()).default({}),

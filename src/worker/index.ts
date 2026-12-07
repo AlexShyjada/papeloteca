@@ -8,6 +8,7 @@ import { HttpError, now, parseBody } from "./http";
 import { authenticate, endSession, refreshSession, requireUser, setPassword, startSession, toUser, verifyPassword } from "./auth";
 import { changePasswordSchema, loginSchema } from "./schemas";
 import { users } from "./routes/users";
+import { clients } from "./routes/clients";
 import { forms } from "./routes/forms";
 import { columns } from "./routes/columns";
 import { submissions } from "./routes/submissions";
@@ -77,6 +78,7 @@ admin.route("/forms", forms);
 admin.route("/columns", columns);
 admin.route("/submissions", submissions);
 admin.route("/users", users);
+admin.route("/clients", clients);
 app.route("/api", admin);
 
 // Imagens (somente admin)

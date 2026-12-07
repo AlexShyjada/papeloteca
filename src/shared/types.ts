@@ -182,3 +182,71 @@ export interface TemporaryPasswordResult {
   user: User;
   temporary_password: string;
 }
+
+// ---------- Clientes
+export interface Client {
+  id: string;
+  name: string;
+  email: string;
+  /** Só dígitos, com DDD (10 ou 11). */
+  phone: string;
+  /** Só dígitos (11) ou null. */
+  cpf: string | null;
+  notes: string;
+  created_at: number;
+  order_count: number;
+  last_order_at: number | null;
+  first_order_at: number | null;
+}
+
+export interface ClientOrder {
+  id: string;
+  title: string;
+  form_title: string;
+  column_name: string;
+  column_color: ColumnColor;
+  created_at: number;
+}
+
+export interface ClientDetail extends Client {
+  orders: ClientOrder[];
+}
+
+/** Dias sem pedir a partir dos quais o cliente é considerado "sumido". */
+export const CLIENT_INACTIVE_DAYS = 90;
+/** Dias sem pedir a partir dos quais o cliente começa a "esfriar". */
+export const CLIENT_COOLING_DAYS = 45;
+
+export const onlyDigits = (s: string) => s.replace(/\D/g, "");
+
+/** Telefone brasileiro com DDD: 10 (fixo) ou 11 dígitos (celular, começa com 9). */
+export function isPhoneBR(s: string) {
+  const d = onlyDigits(s);
+  return /^[1-9]{2}9\d{8}$/.test(d) || /^[1-9]{2}[2-8]\d{7}$/.test(d);
+}
+
+/** CPF com dígitos verificadores válidos. */
+export function isCPF(s: string) {
+  const d = onlyDigits(s);
+  if (!/^\d{11}$/.test(d) || /^(\d)\1{10}$/.test(d)) return false;
+  const check = (len: number) => {
+    let sum = 0;
+    for (let i = 0; i < len; i++) sum += Number(d[i]) * (len + 1 - i);
+    const r = (sum * 10) % 11;
+    return (r === 10 ? 0 : r) === Number(d[len]);
+  };
+  return check(9) && check(10);
+}
+
+export function formatPhone(s: string) {
+  const d = onlyDigits(s).slice(0, 11);
+  if (d.length <= 2) return d ? `(${d}` : "";
+  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+}
+
+export function formatCPF(s: string) {
+  const d = onlyDigits(s).slice(0, 11);
+  return d.replace(/^(\d{3})(\d)/, "$1.$2").replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3").replace(/\.(\d{3})(\d{1,2})$/, ".$1-$2");
+}

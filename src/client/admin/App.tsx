@@ -10,6 +10,7 @@ import { Spinner } from "../ui/Button";
 import { qk, setSession, useMe } from "./queries";
 import { ForcePasswordPage, LoginPage } from "./LoginPage";
 import { UsersPage } from "./users/UsersPage";
+import { ClientsPage } from "./clients/ClientsPage";
 import { Shell } from "./Shell";
 import { BoardPage } from "./board/BoardPage";
 import { FormsPage } from "./forms/FormsPage";
@@ -81,6 +82,7 @@ const router = createBrowserRouter([
           { path: "forms/new", element: <FormEditorRoute />, handle: { title: "Novo formulário", back: "/forms" } },
           { path: "forms/:id", element: <FormEditorRoute />, handle: { title: "Editar formulário", back: "/forms" } },
           { path: "columns", element: <ColumnsPage />, handle: { title: "Etapas" } },
+          { path: "clients", element: <ClientsPage />, handle: { title: "Clientes" } },
           { path: "users", element: <AdminOnly><UsersPage /></AdminOnly>, handle: { title: "Usuários" } },
           { path: "*", element: <Navigate to="/" replace /> },
         ],

@@ -1,5 +1,5 @@
 import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import type { AnswerValue, PublicFormData, Question } from "../../shared/types";
+import { type AnswerValue, formatCPF, formatPhone, isCPF, isPhoneBR, type PublicFormData, type Question } from "../../shared/types";
 import { api, ApiError, errorMessage } from "../lib/api";
 import { Button } from "../ui/Button";
 import { Choice, choicesClass, Field, FloatingInput, Input, Select, Textarea } from "../ui/Field";
@@ -15,7 +15,8 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const DRAFT_KEY = `briefing-draft:${slug}`;
 
 type Errors = Record<string, string>;
-type Contact = { client_name: string; client_email: string; title: string };
+type Contact = { client_name: string; client_email: string; client_phone: string; client_cpf: string; title: string };
+const EMPTY_CONTACT: Contact = { client_name: "", client_email: "", client_phone: "", client_cpf: "", title: "" };
 /** Etapas: abertura → seus dados → uma pergunta por etapa. */
 type Step = { kind: "intro" } | { kind: "contact" } | { kind: "question"; q: Question; n: number };
 
@@ -103,7 +104,7 @@ function loadDraft(): { contact: Contact; answers: Record<string, AnswerValue> }
 
 function StepForm({ form, onDone }: { form: PublicFormData; onDone: (msg: string) => void }) {
   const draft = useMemo(loadDraft, []);
-  const [contact, setContact] = useState<Contact>(draft?.contact ?? { client_name: "", client_email: "", title: "" });
+  const [contact, setContact] = useState<Contact>({ ...EMPTY_CONTACT, ...draft?.contact });
   const [answers, setAnswers] = useState<Record<string, AnswerValue>>(draft?.answers ?? {});
   const [uploads, setUploads] = useState<Record<string, UploadItem[]>>({});
   const [errors, setErrors] = useState<Errors>({});
@@ -172,8 +173,10 @@ function StepForm({ form, onDone }: { form: PublicFormData; onDone: (msg: string
   function validateStep(st: Step): Errors {
     const e: Errors = {};
     if (st.kind === "contact") {
-      if (!contact.client_name.trim()) e.client_name = "Informe seu nome.";
+      if (contact.client_name.trim().split(/\s+/).length < 2) e.client_name = "Informe seu nome completo.";
       if (!EMAIL.test(contact.client_email.trim())) e.client_email = "Informe um e-mail válido.";
+      if (!isPhoneBR(contact.client_phone)) e.client_phone = "Informe um telefone com DDD.";
+      if (contact.client_cpf.trim() && !isCPF(contact.client_cpf)) e.client_cpf = "Confira o CPF (ou deixe em branco).";
       if (!contact.title.trim()) e.title = "Dê um nome para o pedido.";
     }
     if (st.kind === "question") {
@@ -273,13 +276,18 @@ function StepForm({ form, onDone }: { form: PublicFormData; onDone: (msg: string
         <p className={s.stepHelp}>Para a gente saber com quem falar sobre o pedido.</p>
         <div className="stack">
           {([
-            ["client_name", "Seu nome", "text", "name", 120],
-            ["client_email", "E-mail", "email", "email", 200],
-            ["title", "Nome do pedido ou projeto", "text", "off", 200],
-          ] as const).map(([key, label, type, autoComplete, max]) => (
-            <FloatingInput key={key} id={key} label={label} type={type} inputMode={type === "email" ? "email" : undefined}
-              autoComplete={autoComplete} maxLength={max} required value={contact[key]} error={errors[key]}
-              onChange={(e) => { setContact((c) => ({ ...c, [key]: e.target.value })); clearError(key); }} />
+            ["client_name", "Nome completo", "text", "name", 120, undefined, true],
+            ["client_email", "E-mail", "email", "email", 200, "email", true],
+            ["client_phone", "Telefone / WhatsApp com DDD", "tel", "tel", 16, "tel", true],
+            ["client_cpf", "CPF (opcional)", "text", "off", 14, "numeric", false],
+            ["title", "Nome do pedido ou projeto", "text", "off", 200, undefined, true],
+          ] as const).map(([key, label, type, autoComplete, max, inputMode, required]) => (
+            <FloatingInput key={key} id={key} label={label} type={type} inputMode={inputMode}
+              autoComplete={autoComplete} maxLength={max} required={required} value={contact[key]} error={errors[key]}
+              onChange={(e) => {
+                const v = key === "client_phone" ? formatPhone(e.target.value) : key === "client_cpf" ? formatCPF(e.target.value) : e.target.value;
+                setContact((c) => ({ ...c, [key]: v })); clearError(key);
+              }} />
           ))}
         </div>
       </fieldset>
