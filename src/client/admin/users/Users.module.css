@@ -34,10 +34,11 @@
 /* Desktop: lista com contorno */
 @media (min-width: 744px) {
   .list { margin: 0; border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
-  .item, .head { grid-template-columns: 40px minmax(0, 1.3fr) minmax(0, 1fr) 140px; grid-template-areas: "av main tags act"; }
+  .item, .head { grid-template-columns: 40px minmax(0, 1.3fr) minmax(190px, 1fr) 140px; grid-template-areas: "av main tags act"; }
   .actions { justify-content: flex-end; }
   .item { min-height: 72px; padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4); }
   .item .tags { margin-top: 0; }
+  .item .email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .item + .item { border-color: var(--border); }
   .head {
     display: grid; column-gap: var(--s-3); align-items: center; min-height: 40px; padding: 0 var(--s-3) 0 var(--s-4);

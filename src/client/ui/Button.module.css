@@ -15,7 +15,8 @@
 }
 .btn:hover:not(:disabled)::after { opacity: 0.08; }
 .btn:focus-visible::after, .btn:active:not(:disabled)::after { opacity: 0.1; }
-.btn:disabled { cursor: not-allowed; opacity: 0.38; }
+.btn:disabled:not([aria-busy]) { cursor: not-allowed; opacity: 0.38; }
+.btn[aria-busy] { cursor: progress; } /* carregando: mantém a cor, só troca o ícone pelo spinner */
 
 .primary { background: var(--m3-primary); color: var(--m3-on-primary); }               /* Filled */
 .primary:hover:not(:disabled) { box-shadow: var(--m3-elev-1); }
@@ -35,13 +36,14 @@
   }
   .btn::after { display: none; }
   .btn:active:not(:disabled) { transform: scale(0.96); }
-  .btn:disabled { opacity: 1; }
+  .btn:disabled:not([aria-busy]) { opacity: 1; }
   /* Cor sólida por baixo do degradê: no hover só o degradê sai, sem o fundo passar por transparente (piscava) */
   .primary { background-color: var(--brand-strong); background-image: var(--brand-gradient); color: #fff; }
   .primary:hover:not(:disabled) { background-image: none; box-shadow: none; }
-  .primary:disabled { background-color: var(--border); background-image: none; color: var(--surface); }
+  .primary:disabled:not([aria-busy]) { background-color: var(--border); background-image: none; color: var(--text-secondary); }
   .dark { background: var(--text); color: var(--surface); }
-  .dark:hover:not(:disabled) { background: #000; }
+  /* Escurece no claro e clareia no escuro: nunca vai para #000 (no modo escuro o botão sumia no fundo) */
+  .dark:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 85%, var(--surface)); }
   .outline { background: var(--surface); border-color: var(--text); color: var(--text); }
   .outline:hover:not(:disabled) { background: var(--surface-subtle); }
   .ghost { color: var(--text); }
