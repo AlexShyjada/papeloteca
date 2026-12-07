@@ -127,11 +127,12 @@
 .menuWrapNav .menu { position: fixed; top: auto; right: 8px; bottom: calc(var(--navbar-h) + var(--safe-bottom) + 8px); }
 
 /* Visões de Pedidos: as mesmas abas M3 que ficavam no quadro (texto + indicador de 3dp) */
-.viewTabs { position: relative; display: flex; border-bottom: 1px solid var(--m3-outline-variant); }
+/* Celular: encostadas no top app bar (anula o respiro de 8dp do conteúdo), como as abas fixas do M3 */
+.viewTabs { position: relative; display: flex; margin-top: -14px !important; border-bottom: 1px solid var(--m3-outline-variant); }
 .viewTab {
   position: relative; isolation: isolate; flex: 1;
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
-  height: 48px; padding: 0 var(--s-4);
+  height: 44px; padding: 0 var(--s-4);
   color: var(--text-secondary); font-size: var(--fs-sm); font-weight: 600; text-decoration: none; white-space: nowrap;
 }
 .viewTab::after { content: ""; position: absolute; inset: 0; background: currentColor; opacity: 0; z-index: -1; transition: opacity var(--dur); }
@@ -142,7 +143,7 @@
   border-radius: 3px 3px 0 0; background: var(--m3-primary);
 }
 @media (min-width: 744px) {
-  .viewTabs { gap: var(--s-5); border-color: var(--border); }
+  .viewTabs { gap: var(--s-5); margin-top: 0 !important; border-color: var(--border); }
   .viewTab { flex: none; justify-content: flex-start; height: 44px; padding: 0 2px; }
   .viewTab::after { display: none; }
   .viewTab:hover { color: var(--text); }
