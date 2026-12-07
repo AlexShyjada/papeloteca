@@ -76,7 +76,7 @@ export function BoardPage() {
 
   return (
     <div className={s.page}>
-      <PedidosTop meta={`${submissions.data.length} ${submissions.data.length === 1 ? "pedido" : "pedidos"}`} />
+      <PedidosTop meta={`${submissions.data.length} ${submissions.data.length === 1 ? "pedido" : "pedidos"}`} search={{ value: query, onChange: setQuery, placeholder: "Buscar pedido ou cliente" }} />
       <div className={s.toolbar}>
         <form className={s.search} role="search" onSubmit={(e) => e.preventDefault()}>
           <Icon name="search" />

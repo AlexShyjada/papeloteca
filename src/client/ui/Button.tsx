@@ -50,9 +50,15 @@ export function IconButton({ icon, label, className, type = "button", ...rest }:
  * (onde ficava a conta). No desktop a ação fica no cabeçalho da página.
  */
 export function TopAction({ icon, label, onClick }: { icon: IconName; label: string; onClick: () => void }) {
+  const slot = useTopbarSlot();
+  return slot ? createPortal(<IconButton icon={icon} label={label} onClick={onClick} />, slot) : null;
+}
+
+/** Área de ações da barra do topo (celular), para renderizar com createPortal. */
+export function useTopbarSlot() {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useEffect(() => setSlot(document.getElementById("topbar-actions")), []);
-  return slot ? createPortal(<IconButton icon={icon} label={label} onClick={onClick} />, slot) : null;
+  return slot;
 }
 export const iconButtonClass = s.iconBtn;
 

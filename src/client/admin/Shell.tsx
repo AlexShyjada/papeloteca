@@ -1,10 +1,11 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, Outlet, useLocation, useMatches } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import { isIOS, isStandalone, useInstallPrompt, useOnline } from "../lib/pwa";
 import { Icon, type IconName } from "../ui/Icon";
-import { Button, iconButtonClass, TopAction } from "../ui/Button";
+import { Button, IconButton, iconButtonClass, useTopbarSlot } from "../ui/Button";
 import { ShareSheet } from "./board/ShareSheet";
 import { Logo } from "../ui/Logo";
 import { Sheet } from "../ui/Sheet";
@@ -209,8 +210,13 @@ function InstallHelp({ onClose }: { onClose: () => void }) {
  * Topo de Pedidos, idêntico nas abas Quadro e Clientes (título, contagem, envio do formulário e abas):
  * trocar de aba muda só o conteúdo, nunca o cabeçalho.
  */
-export function PedidosTop({ meta }: { meta?: string }) {
+export type TopSearch = { value: string; onChange: (v: string) => void; placeholder: string };
+
+export function PedidosTop({ meta, search }: { meta?: string; search?: TopSearch }) {
   const [sharing, setSharing] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const slot = useTopbarSlot();
+  const closeSearch = () => { search?.onChange(""); setSearching(false); };
   return (
     <div className={s.pedidosTop}>
       <div className={s.pedidosHead}>
@@ -220,7 +226,26 @@ export function PedidosTop({ meta }: { meta?: string }) {
         <Button size="sm" icon="share" onClick={() => setSharing(true)}>Enviar formulário</Button>
       </div>
       <PedidosTabs />
-      <TopAction icon="share" label="Enviar formulário" onClick={() => setSharing(true)} />
+      {/* Celular: busca e envio na barra do topo; a lupa abre a busca ocupando a barra */}
+      {slot && createPortal(
+        <>
+          {search && <IconButton icon="search" label="Buscar" onClick={() => setSearching(true)} />}
+          <IconButton icon="share" label="Enviar formulário" onClick={() => setSharing(true)} />
+          {searching && search && (
+            <div className={s.topSearch} role="search">
+              <IconButton icon="left" label="Fechar busca" onClick={closeSearch} />
+              <input
+                type="search" autoFocus enterKeyHint="search" autoComplete="off" aria-label={search.placeholder}
+                placeholder={search.placeholder} value={search.value}
+                onChange={(e) => search.onChange(e.target.value)}
+                onKeyDown={(e) => e.key === "Escape" && closeSearch()}
+              />
+              {search.value && <IconButton icon="close" label="Limpar busca" onClick={() => search.onChange("")} />}
+            </div>
+          )}
+        </>,
+        slot
+      )}
       {sharing && <ShareSheet onClose={() => setSharing(false)} />}
     </div>
   );

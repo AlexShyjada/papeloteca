@@ -88,7 +88,7 @@ export function ClientsPage() {
 
   return (
     <div className={s.page}>
-      <PedidosTop meta={clients.data ? `${clients.data.length} ${clients.data.length === 1 ? "cliente" : "clientes"}` : undefined} />
+      <PedidosTop meta={clients.data ? `${clients.data.length} ${clients.data.length === 1 ? "cliente" : "clientes"}` : undefined} search={{ value: query, onChange: setQuery, placeholder: "Buscar cliente" }} />
       <div className={s.content}>
 
       {clients.isPending ? <Skeleton style={{ height: 320 }} /> : clients.isError ? (

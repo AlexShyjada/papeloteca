@@ -169,3 +169,18 @@
   .pedidosHead h1 { font-size: var(--fs-xl); font-weight: 800; }
   .pedidosMeta { color: var(--text-secondary); font-size: var(--fs-sm); }
 }
+
+/* Busca na barra do topo (celular): cobre a barra inteira enquanto está aberta */
+.topSearch {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 64px; z-index: 1;
+  display: flex; align-items: center; gap: var(--s-1); padding: 0 var(--s-1);
+  background: var(--surface);
+}
+.topSearch input {
+  flex: 1; min-width: 0; height: 44px; padding: 0 var(--s-3);
+  border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface);
+  color: var(--text); font-size: var(--fs-md); -webkit-appearance: none; appearance: none;
+}
+.topSearch input:focus { outline: none; border-color: var(--brand-strong); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent); }
+.topSearch input::-webkit-search-cancel-button { display: none; }
+.topbar[data-scrolled="true"] .topSearch { background: var(--m3-surface-container); }

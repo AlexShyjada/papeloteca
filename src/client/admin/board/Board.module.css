@@ -1,6 +1,7 @@
 
 
 /* ---------- Barra de busca e filtros ---------- */
+@media (max-width: 743.98px) { .toolbar { display: none !important; } } /* celular: a busca fica na barra do topo */
 .toolbar { display: flex; flex-direction: column; gap: var(--s-3); padding: 0 var(--s-4); margin-bottom: var(--s-3); }
 
 /* Busca: superfície neutra com contorno; foco na cor da marca (mesmo comportamento dos campos) */
