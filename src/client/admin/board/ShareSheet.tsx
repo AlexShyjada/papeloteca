@@ -73,7 +73,6 @@ function FormLinkPanel({ title, slug }: Target) {
       </div>
       <div className={s.shareActions}>
         {canShare && <Button variant="dark" icon="share" block onClick={shareSystem}>Compartilhar…</Button>}
-        {!canShare && <Button variant="dark" icon="copy" block onClick={copy}>Copiar link</Button>}
         <Button variant="link" icon="download" onClick={downloadQr}>Baixar QR code</Button>
       </div>
     </div>
