@@ -70,7 +70,7 @@ function Editor({ id, initial }: { id?: string; initial: FormInput }) {
   const toast = useToast();
   const confirm = useConfirm();
   const navigate = useNavigate();
-  const share = useShareLink();
+  const [share, shareSheet] = useShareLink();
 
   const update = (patch: Partial<FormInput>) => { setDraft((d) => ({ ...d, ...patch })); setDirty(true); };
   const setQuestion = (q: Question) => update({ questions: draft.questions.map((x) => (x.id === q.id ? q : x)) });
@@ -293,6 +293,7 @@ function Editor({ id, initial }: { id?: string; initial: FormInput }) {
           <div className={s.previewFrame}>{preview}</div>
         </Sheet>
       )}
+      {shareSheet}
     </div>
   );
 }

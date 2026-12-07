@@ -13,7 +13,7 @@ import s from "./Forms.module.css";
 /** Lista de formulários (padrão Typeform/Tally): uma linha por formulário, clique abre o editor. */
 export function FormsPage() {
   const forms = useForms();
-  const share = useShareLink();
+  const [share, shareSheet] = useShareLink();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
 
@@ -79,6 +79,7 @@ export function FormsPage() {
         </>
       )}
       <TopAction icon="plus" label="Novo formulário" onClick={() => navigate("/forms/new")} />
+      {shareSheet}
     </div>
   );
 }
