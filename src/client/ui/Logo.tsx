@@ -1,22 +1,15 @@
 import s from "./Logo.module.css";
 
-/** Logo provisório — substituir pela identidade visual da marca. */
+/**
+ * Identidade visual da Papeloteca (Figma → public/brand/).
+ * - Logo: marca completa ("papelo / teca" com coração), usada no desktop, no login e no formulário.
+ * - LogoMark: só o símbolo ("p" com coração), usado na barra superior do celular.
+ * A altura é controlada pelo CSS de quem usa (variável --logo-h); a largura acompanha a proporção.
+ */
 export function LogoMark() {
-  return (
-    <svg className={s.mark} viewBox="0 0 32 32" aria-hidden="true">
-      <rect x="2" y="2" width="28" height="28" rx="8" fill="currentColor" />
-      <path d="M10 9h8.5a5.5 5.5 0 0 1 0 11H14v4h-4V9Zm4 3.6v3.8h4.3a1.9 1.9 0 0 0 0-3.8H14Z" fill="#fff" />
-    </svg>
-  );
+  return <img className={s.mark} src="/brand/logo-mark.svg" alt="Papeloteca" width={18} height={32} />;
 }
 
 export function Logo() {
-  return (
-    <span className={s.logo}>
-      <LogoMark />
-      <span>papeloteca</span>
-    </span>
-  );
+  return <img className={s.logo} src="/brand/logo.svg" alt="Papeloteca" width={73} height={36} />;
 }
-
-export const logoClass = s.logo;

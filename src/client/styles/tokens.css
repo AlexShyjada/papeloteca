@@ -9,26 +9,31 @@
    a base dos componentes é M3 e o @media (min-width: 744px) aplica o Airbnb.
    ========================================================================= */
 :root {
-  /* Marca */
-  --brand: #ff385c;
-  --brand-strong: #e00b41;
-  --brand-gradient: linear-gradient(to right, #e61e4d 0%, #e31c5f 50%, #d70466 100%);
-  --brand-soft: #fff1f3;
+  /* Marca — paleta da identidade visual (Figma "Identidade Visual" → Paleta)
+     Escala rosa: 95 #FFCCE3 · 90 #FE9ABB · 80 #FE6799 · 70 #FE3477 · 50 #FD0256
+                  40 #CB014B · 30 #910836 · 20 #650122 · 10 #330011 · 5 #190009
+     --brand (#FD0256) tem 3,95:1 com branco: use em grafismos, ícones e destaques.
+     Texto branco sobre a marca e texto da marca sobre branco usam --brand-strong (5,76:1, AA). */
+  --brand: #fd0256;
+  --brand-strong: #cb014b;
+  --brand-gradient: linear-gradient(to right, #fe3477 0%, #fd0256 50%, #cb014b 100%);
+  --brand-soft: #fff0f6;
+  --brand-accent: #903cb4; /* roxo do coração */
 
   /* Papéis de cor do Material Design 3, derivados da marca (usados no celular).
      O primário M3 usa --brand-strong para manter contraste AA com texto branco. */
   --m3-primary: var(--brand-strong);
   --m3-on-primary: #ffffff;
-  --m3-primary-container: #ffd9de;
-  --m3-on-primary-container: #40000f;
-  --m3-secondary-container: #fde2e6;
-  --m3-on-secondary-container: #3a0b14;
+  --m3-primary-container: #ffcce3;
+  --m3-on-primary-container: #330011;
+  --m3-secondary-container: #ffe3ef;
+  --m3-on-secondary-container: #3a0b1c;
   --m3-surface-container-low: #f8f4f5;
   --m3-surface-container: #f2eeef;
   --m3-surface-container-high: #ece8e9;
   --m3-inverse-surface: #322f30;
   --m3-inverse-on-surface: #f5eff0;
-  --m3-inverse-primary: #ffb2bd;
+  --m3-inverse-primary: #fe9abb;
   --m3-outline: #767676;
   --m3-outline-variant: #d6d2d3;
   --m3-scrim: rgba(0, 0, 0, 0.32);
@@ -100,7 +105,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --brand-soft: #3a1520;
+    --brand-soft: #33101d;
     --text: #f7f7f7;
     --text-secondary: #b0b0b0;
     --text-disabled: #6a6a6a;
@@ -116,18 +121,18 @@
     --col-gray: #a0a0a0;   --col-blue: #7aa7ff;   --col-teal: #4cc4c9;  --col-green: #5cc85f;
     --col-yellow: #f0c24b; --col-orange: #ff9a52; --col-red: #ff6b4a;   --col-purple: #b48cff;
     --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.5);
-    --m3-primary: #ffb2bd;
-    --m3-on-primary: #67001d;
-    --m3-primary-container: #91002a;
-    --m3-on-primary-container: #ffd9de;
-    --m3-secondary-container: #5b3f43;
-    --m3-on-secondary-container: #ffd9de;
+    --m3-primary: #fe9abb;
+    --m3-on-primary: #650122;
+    --m3-primary-container: #910836;
+    --m3-on-primary-container: #ffcce3;
+    --m3-secondary-container: #5b3f48;
+    --m3-on-secondary-container: #ffcce3;
     --m3-surface-container-low: #1d1b1c;
     --m3-surface-container: #211f20;
     --m3-surface-container-high: #2b292a;
     --m3-inverse-surface: #e6e1e2;
     --m3-inverse-on-surface: #322f30;
-    --m3-inverse-primary: #b9002f;
+    --m3-inverse-primary: #cb014b;
     --m3-outline: #9a9a9a;
     --m3-outline-variant: #4a4546;
     color-scheme: dark;
