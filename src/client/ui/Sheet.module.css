@@ -60,7 +60,8 @@
 @media (min-width: 744px) {
   .dialog::backdrop { background: var(--overlay); }
   .dialog, .sheet, .basic {
-    width: min(680px, calc(100vw - 80px)); height: auto; max-height: calc(100dvh - 80px); margin: auto;
+    /* fit-content: com top/bottom 0 do modal, "auto" esticava até a altura máxima e sobrava espaço vazio */
+    width: min(680px, calc(100vw - 80px)); height: fit-content; max-height: calc(100dvh - 80px); margin: auto;
     border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-lg);
   }
   .sheet, .basic { width: min(480px, calc(100vw - 80px)); }

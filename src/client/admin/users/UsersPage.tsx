@@ -182,9 +182,9 @@ function InviteSheet({ result, onClose }: { result: InviteResult; onClose: () =>
     >
       <div className="stack">
         {emailed ? (
-          <p className={s.sent}><Icon name="check" size={18} />Enviamos um e-mail para <strong>{user.email}</strong> com o link para criar a senha.</p>
+          <p className={s.sent}><Icon name="check" size={18} /><span>Enviamos um e-mail para <strong>{user.email}</strong> com o link para criar a senha.</span></p>
         ) : (
-          <p className={s.notSent}><Icon name="alert" size={18} />O envio de e-mails ainda não está configurado. Copie o link e mande para <strong>{user.name}</strong>.</p>
+          <p className={s.notSent}><Icon name="alert" size={18} /><span>O envio de e-mails ainda não está configurado. Copie o link e mande para <strong>{user.name}</strong>.</span></p>
         )}
         <div className={s.secret}>
           <code className={s.link} aria-label="Link de acesso">{link}</code>
