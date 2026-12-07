@@ -58,13 +58,26 @@
     display: grid; place-items: center; margin: var(--s-3); border-radius: var(--r-lg); overflow: hidden;
     background: #ffccdd url("/brand/login-craft.webp") center / cover no-repeat;
   }
+  /* Papel preso com fita washi, levemente torto, como num mural de ateliê */
   .tag {
-    max-width: 380px; padding: var(--s-6) var(--s-5); text-align: center;
-    background: rgba(255, 246, 249, 0.82); border-radius: var(--r-md);
-    box-shadow: 0 10px 30px rgba(101, 1, 34, 0.12); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    position: relative; max-width: 360px; padding: var(--s-7) var(--s-6) var(--s-6); text-align: center;
+    background: #fffaf7; border-radius: 6px; transform: rotate(-2.5deg);
+    box-shadow: 0 1px 0 rgba(101, 1, 34, 0.06), 0 18px 40px rgba(101, 1, 34, 0.18);
+    background-image: radial-gradient(rgba(253, 2, 86, 0.14) 1px, transparent 1.4px); background-size: 16px 16px;
   }
-  .tagline { color: #650122; font-size: var(--fs-2xl); font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; }
-  .tagSub { margin-top: var(--s-2); color: #910836; font-size: var(--fs-sm); }
+  .tagTape {
+    position: absolute; top: -14px; left: 50%; width: 132px; height: 30px; transform: translateX(-50%) rotate(3deg);
+    background: repeating-linear-gradient(45deg, rgba(144, 60, 180, 0.55) 0 8px, rgba(230, 200, 245, 0.85) 8px 16px);
+    border-radius: 2px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+    -webkit-mask: linear-gradient(90deg, transparent 0 3px, #000 3px calc(100% - 3px), transparent calc(100% - 3px));
+  }
+  .tagKicker {
+    display: inline-block; margin-bottom: var(--s-3); padding: 3px 10px; border-radius: 999px; transform: rotate(2deg);
+    background: #ffccdd; color: #910836; font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  .heart { color: #fd0256; }
+  .tagline { color: #650122; font-size: 1.75rem; font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; }
+  .tagSub { margin-top: var(--s-3); color: #910836; font-size: var(--fs-sm); font-weight: 600; }
 }
 
 @media (prefers-color-scheme: dark) {

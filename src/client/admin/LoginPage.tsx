@@ -25,7 +25,10 @@ function AuthLayout({ children }: { children: ReactNode }) {
       </section>
       <aside className={s.brandSide} aria-hidden="true">
         <div className={s.tag}>
-          <p className={s.tagline}>Feito à mão,<br />com carinho.</p>
+          <span className={s.tagTape} aria-hidden="true" />
+          <p className={s.tagKicker}>✂ papelaria criativa</p>
+          <p className={s.tagline}>Cada detalhe cortado,<br />colado e pensado<br />com carinho.</p>
+          <p className={s.tagSub}>Papel, cola, tesoura e muito capricho <span className={s.heart}>♥</span></p>
         </div>
       </aside>
     </main>
