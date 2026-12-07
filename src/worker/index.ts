@@ -1,5 +1,5 @@
 /**
- * Papeloteca Briefing — API (Hono) rodando em Cloudflare Workers, com D1 e R2.
+ * Papeloteca Briefing — API (Hono) rodando em Cloudflare Workers, com D1 e Workers KV.
  * O front-end (React) é servido como assets estáticos; só /api/*, /f/* e /files/* passam por aqui.
  */
 import { Hono } from "hono";
@@ -69,10 +69,10 @@ app.get("/files/:id", requireAdmin, async (c) => {
   const row = await c.env.DB.prepare("SELECT * FROM uploads WHERE id = ?").bind(c.req.param("id"))
     .first<{ r2_key: string; content_type: string; size: number; filename: string }>();
   if (!row) throw new HttpError(404, "Arquivo não encontrado.");
-  const obj = await c.env.BUCKET.get(row.r2_key);
-  if (!obj) throw new HttpError(404, "Arquivo não encontrado.");
+  const body = await c.env.FILES.get(row.r2_key, "stream");
+  if (!body) throw new HttpError(404, "Arquivo não encontrado.");
   const filename = (row.filename || "imagem").replace(/[^\w.\- ]/g, "_");
-  return new Response(obj.body, {
+  return new Response(body, {
     headers: {
       "content-type": row.content_type,
       "content-length": String(row.size),
@@ -80,17 +80,18 @@ app.get("/files/:id", requireAdmin, async (c) => {
       "content-disposition": `inline; filename="${filename}"`,
       "x-content-type-options": "nosniff",
       "content-security-policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'",
-      etag: obj.httpEtag,
+      etag: `"${c.req.param("id")}"`,
     },
   });
 });
 
 async function cleanupOrphanUploads(env: Env) {
   const { results } = await env.DB.prepare(
-    "SELECT id, r2_key FROM uploads WHERE submission_id IS NULL AND created_at < ? LIMIT 500"
+    // LIMIT baixo: o plano gratuito do KV permite 1.000 exclusões por dia
+    "SELECT id, r2_key FROM uploads WHERE submission_id IS NULL AND created_at < ? LIMIT 100"
   ).bind(now() - ORPHAN_UPLOAD_TTL_MS).all<{ id: string; r2_key: string }>();
   if (!results.length) return;
-  await env.BUCKET.delete(results.map((r) => r.r2_key));
+  await Promise.all(results.map((r) => env.FILES.delete(r.r2_key)));
   await env.DB.batch(results.map((r) => env.DB.prepare("DELETE FROM uploads WHERE id = ?").bind(r.id)));
 }
 

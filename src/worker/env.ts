@@ -1,6 +1,7 @@
 export interface Env {
   DB: D1Database;
-  BUCKET: R2Bucket;
+  /** Imagens enviadas pelos clientes (Workers KV: grátis e sem cartão; até 25 MB por arquivo). */
+  FILES: KVNamespace;
   ASSETS: Fetcher;
   ADMIN_PASSWORD: string;
   SESSION_SECRET?: string;

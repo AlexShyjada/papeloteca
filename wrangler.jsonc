@@ -23,8 +23,9 @@
     }
   ],
 
-  // Imagens enviadas pelos clientes: npx wrangler r2 bucket create briefing-uploads
-  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "briefing-uploads" }],
+  // Imagens enviadas pelos clientes: Workers KV (plano gratuito, sem cartão; criado com
+  // npx wrangler kv namespace create FILES). O R2 exigiria cartão cadastrado.
+  "kv_namespaces": [{ "binding": "FILES", "id": "999077d4435b445988e1f48ba2f0e45a" }],
 
   // Limpeza diária de imagens enviadas mas nunca vinculadas a um pedido
   "triggers": { "crons": ["17 3 * * *"] }

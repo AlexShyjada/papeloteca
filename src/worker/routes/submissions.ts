@@ -66,7 +66,7 @@ submissions.post("/:id/move", async (c) => {
 submissions.delete("/:id", async (c) => {
   const id = c.req.param("id");
   const { results } = await c.env.DB.prepare("SELECT r2_key FROM uploads WHERE submission_id = ?").bind(id).all<{ r2_key: string }>();
-  if (results.length) await c.env.BUCKET.delete(results.map((r) => r.r2_key));
+  await Promise.all(results.map((r) => c.env.FILES.delete(r.r2_key)));
   const r = await c.env.DB.prepare("DELETE FROM submissions WHERE id = ?").bind(id).run();
   if (!r.meta.changes) throw new HttpError(404, "Pedido não encontrado.");
   return c.json({ ok: true });
