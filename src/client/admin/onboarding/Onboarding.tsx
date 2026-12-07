@@ -7,6 +7,8 @@ interface Slide {
   title: string;
   body: string;
   tip?: { touch: string; pointer: string };
+  /** Foto de fundo do palco: /onboarding/<photo>-640.webp e -1280.webp (geradas no Magnific) */
+  photo: string;
   art: ReactNode;
 }
 
@@ -15,12 +17,14 @@ const SLIDES: Slide[] = [
     eyebrow: "Boas-vindas",
     title: "Do briefing à entrega, num lugar só",
     body: "O cliente conta o que precisa, você acompanha cada pedido até a entrega — sem planilha, sem conversa perdida.",
+    photo: "boas-vindas",
     art: <WelcomeArt />,
   },
   {
     eyebrow: "Formulários",
     title: "Monte o briefing uma vez, envie sempre",
-    body: "Crie as perguntas certas e mande o link ou o QR code. O cliente responde pelo celular, com imagens de referência.",
+    body: "Crie as perguntas e mande o link ou o QR code. A data de entrega é sempre obrigatória, e o cliente pode anexar imagens de referência.",
+    photo: "formulario",
     art: <FormArt />,
   },
   {
@@ -28,15 +32,19 @@ const SLIDES: Slide[] = [
     title: "Cada briefing vira um card",
     body: "As respostas chegam direto no quadro. Mova o card entre as etapas e todo mundo sabe em que pé está cada pedido.",
     tip: { touch: "Dica: toque e segure um card para arrastar", pointer: "Dica: arraste os cards entre as etapas" },
+    photo: "quadro",
     art: <BoardArt />,
   },
   {
     eyebrow: "Clientes e equipe",
     title: "Quem pede sempre, quem sumiu",
     body: "Veja o histórico de cada cliente, chame pelo WhatsApp e convide a equipe com um link.",
+    photo: "clientes",
     art: <PeopleArt />,
   },
 ];
+
+const photoSrc = (name: string, w: 640 | 1280) => `/onboarding/${name}-${w}.webp`;
 
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const coarsePointer = () => window.matchMedia?.("(pointer: coarse)").matches;
@@ -67,6 +75,15 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     if (shownIndex.current === index) return; // 1º passo (e remontagem do StrictMode): não força foco
     shownIndex.current = index;
     title.current?.focus({ preventScroll: true });
+  }, [index]);
+
+  // Pré-carrega a foto do próximo passo para a troca não piscar
+  useEffect(() => {
+    const next = SLIDES[index + 1];
+    if (!next) return;
+    const img = new Image();
+    img.sizes = "(min-width: 744px) 55vw, 100vw";
+    img.srcset = `${photoSrc(next.photo, 640)} 640w, ${photoSrc(next.photo, 1280)} 1280w`;
   }, [index]);
 
   useEffect(() => {
@@ -138,6 +155,15 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
           onPointerUp={onPointerUp}
           onPointerCancel={() => (drag.current = null)}
         >
+          <img
+            className={s.photo}
+            src={photoSrc(slide.photo, 640)}
+            srcSet={`${photoSrc(slide.photo, 640)} 640w, ${photoSrc(slide.photo, 1280)} 1280w`}
+            sizes="(min-width: 744px) 55vw, 100vw"
+            alt=""
+            draggable={false}
+            decoding="async"
+          />
           {slide.art}
         </div>
 

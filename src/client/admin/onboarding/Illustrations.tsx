@@ -33,8 +33,11 @@ export function FormArt() {
         <span className={s.stepBadge}>3</span>
         <strong className={s.mockQuestion}>Quais entregáveis você precisa?</strong>
         <span className={`${s.option} ${s.optionOn}`}><b>A</b>Identidade visual</span>
-        <span className={s.option}><b>B</b>Convites</span>
-        <span className={`${s.option} ${s.optionOn}`}><b>C</b>Etiquetas</span>
+        <span className={`${s.option} ${s.optionOn}`}><b>B</b>Etiquetas</span>
+        <span className={s.dateField}>
+          <small>Data de entrega <em>obrigatória</em></small>
+          <span className={s.dateValue}><i className={s.calIcon} />14 de março</span>
+        </span>
         <div className={s.thumbs}>
           <span /><span /><span className={s.thumbAdd}>+</span>
         </div>

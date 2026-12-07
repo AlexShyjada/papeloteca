@@ -34,3 +34,9 @@ if (onboarding.show) return <Onboarding onDone={onboarding.finish} />;
 - Rever a qualquer momento: `/?apresentacao`.
 - Mostrar de novo para todos depois de mudar o conteúdo: troque a versão da chave em `onboarding.ts` (`papeloteca:onboarding:v1` → `v2`).
 - Quem já está logado não vê o onboarding (a tela de login nem aparece).
+
+## Fotos do palco
+
+As fotos de fundo de cada passo foram geradas no Magnific (flat lay de papelaria em fundo rosa, sem texto) e ficam em `public/onboarding/<passo>-640.webp` e `-1280.webp` (`boas-vindas`, `formulario`, `quadro`, `clientes`). A mini-tela do produto fica por cima da foto. No modo escuro a foto é escurecida com `filter`.
+
+O passo 2 mostra a pergunta obrigatória **Data de entrega**, que todo formulário tem.

@@ -46,7 +46,14 @@
   background-image: radial-gradient(color-mix(in srgb, var(--ob-primary) 14%, transparent) 1px, transparent 1.4px);
   background-size: 16px 16px;
   overflow: hidden; touch-action: pan-y; user-select: none;
+  position: relative; isolation: isolate;
 }
+/* Foto (Magnific) cobre o palco; a mini-tela do produto flutua por cima */
+.photo {
+  position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%;
+  object-fit: cover; pointer-events: none; -webkit-user-drag: none;
+}
+@media (prefers-color-scheme: dark) { .photo { filter: brightness(0.8) saturate(0.9); } }
 .copy { padding: var(--s-5) var(--s-5) calc(var(--s-4) + var(--safe-bottom, 0px)); }
 .eyebrow {
   display: flex; align-items: center; gap: var(--s-2); margin: 0 0 var(--s-2);
@@ -113,7 +120,7 @@
 }
 
 /* Formulário: pergunta com opções e imagens, e o link para enviar */
-.formCard { inset: 0 6% 18% 6%; gap: 7px; }
+.formCard { inset: 4% 6% auto 6%; gap: 7px; }
 .stepBadge {
   display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
   background: var(--ob-primary); color: #fff; font-size: 13px; font-weight: 800;
@@ -129,6 +136,20 @@
 }
 .optionOn { border-color: var(--ob-primary); background: color-mix(in srgb, var(--ob-primary) 8%, var(--surface)); }
 .optionOn b { background: var(--ob-primary); border-color: var(--ob-primary); color: #fff; }
+.dateField {
+  display: flex; flex-direction: column; gap: 3px; padding: 6px 10px; border-radius: 10px;
+  border: 1.5px solid var(--ob-primary); background: var(--surface);
+}
+.dateField small { font-size: 10px; font-weight: 700; color: var(--ob-primary-text); }
+.dateField em {
+  margin-left: 4px; padding: 1px 6px; border-radius: 999px; font-style: normal; font-weight: 700;
+  background: color-mix(in srgb, var(--ob-primary) 12%, var(--surface));
+}
+.dateValue { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
+.calIcon {
+  width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid currentColor;
+  border-top-width: 4px; color: var(--ob-primary);
+}
 .thumbs { display: flex; gap: 6px; margin-top: 2px; }
 .thumbs span { width: 34px; height: 34px; border-radius: 8px; background: linear-gradient(135deg, var(--ob-yellow), var(--ob-orange)); }
 .thumbs span:nth-child(2) { background: linear-gradient(135deg, #9fd3c7, var(--ob-blue)); }
@@ -148,8 +169,12 @@
 }
 
 /* Quadro: três colunas e um card sendo arrastado */
-.miniBoard { position: absolute; inset: 8% 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.miniCol { display: flex; flex-direction: column; gap: 6px; padding: 8px 6px; border-radius: 12px; background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.miniBoard {
+  position: absolute; inset: 12% 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); align-items: start; gap: 6px;
+  padding: 8px; border-radius: 16px; background: var(--surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.12);
+}
+.miniCol { display: flex; flex-direction: column; gap: 6px; padding: 8px 6px; border-radius: 10px; background: var(--m3-surface-container, color-mix(in srgb, var(--text) 4%, var(--surface))); }
 .miniColHead { display: flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 800; color: var(--text-secondary); }
 .miniColHead i { width: 7px; height: 7px; border-radius: 50%; }
 .miniCard { display: flex; flex-direction: column; gap: 5px; padding: 8px; border-radius: 8px; background: var(--surface); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
