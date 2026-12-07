@@ -5,7 +5,6 @@ import { api } from "../lib/api";
 import { isIOS, isStandalone, useInstallPrompt, useOnline } from "../lib/pwa";
 import { Icon, type IconName } from "../ui/Icon";
 import { IconButton, iconButtonClass } from "../ui/Button";
-import { Logo, LogoMark } from "../ui/Logo";
 import { Sheet } from "../ui/Sheet";
 import { setSession } from "./queries";
 import s from "./Shell.module.css";
@@ -49,10 +48,6 @@ export function Shell() {
             <Icon name="left" />
           </Link>
         )}
-        <Link to="/" className={s.brand} data-has-back={!!handle.back} aria-label="Papeloteca — início">
-          <span className={s.brandMark}><LogoMark /></span>
-          <span className={s.brandFull}><Logo /></span>
-        </Link>
         <span className={s.pageTitle} aria-hidden="true">{handle.title}</span>
         <nav className={s.topnav} aria-label="Principal">
           {NAV.map((n) => (

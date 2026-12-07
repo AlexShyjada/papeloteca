@@ -1,3 +1,2 @@
 /* A logo é desenhada em proporção fixa: defina só a altura (--logo-h) em quem usa. */
 .logo { display: block; height: var(--logo-h, 36px); width: auto; flex: none; }
-.mark { display: block; height: var(--logo-mark-h, 32px); width: auto; flex: none; }

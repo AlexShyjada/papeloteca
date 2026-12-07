@@ -1,3 +1,4 @@
+@import "@fontsource-variable/nunito/wght.css"; /* Nunito auto-hospedada (funciona offline no PWA) */
 @import "./tokens.css";
 
 *, *::before, *::after { box-sizing: border-box; }

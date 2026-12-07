@@ -8,11 +8,9 @@
   background: var(--surface); transition: background-color var(--dur);
 }
 .topbar[data-scrolled="true"] { background: var(--m3-surface-container); } /* M3: muda de cor ao rolar */
-.brand { display: flex; color: var(--brand); text-decoration: none; }
-.brandFull { display: none; }
-.brand[data-has-back="true"] { display: none; } /* celular: seta voltar no lugar da marca (M3 top app bar) */
 .back { margin-left: calc(-1 * var(--s-3)); }
-.pageTitle { flex: 1; min-width: 0; font-size: var(--fs-xl); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: var(--s-3); }
+.pageTitle { flex: 1; min-width: 0; font-size: var(--fs-xl); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.back + .pageTitle { margin-left: var(--s-3); } /* M3: título logo após o ícone de navegação */
 .topnav { display: none; }
 .actions { margin-left: auto; display: flex; align-items: center; }
 .profile { display: none; }
@@ -74,11 +72,8 @@
     gap: var(--s-3); height: var(--header-h); padding: 0 var(--gutter);
     background: var(--surface); border-bottom: 1px solid var(--border);
   }
-  .brandMark { display: none; }
-  .brandFull { display: inline-flex; }
-  .brand[data-has-back="true"] { display: flex; }
   .back, .pageTitle { display: none; }
-  .topnav { display: flex; gap: var(--s-1); margin-left: var(--s-6); }
+  .topnav { display: flex; gap: var(--s-1); margin-left: calc(-1 * var(--s-4)); } /* alinha o texto do 1º link à margem */
   .topnav a {
     position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--s-4);
     border-radius: var(--r-pill); color: var(--text-secondary); font-weight: 500; text-decoration: none;
