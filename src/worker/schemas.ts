@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CHOICE_TYPES, COLUMN_COLORS, QUESTION_TYPES } from "../shared/types";
+import { COVER_IDS, DEFAULT_COVER, DEFAULT_END, END_IDS } from "../shared/imageLibrary";
 
 const text = (max: number) => z.string().trim().max(max);
 
@@ -48,6 +49,8 @@ export const formSchema = z.object({
   success_message: text(1000).default(""),
   active: z.boolean().default(true),
   slug: text(40).optional(),
+  cover_image: z.enum(COVER_IDS).catch(DEFAULT_COVER).default(DEFAULT_COVER),
+  end_image: z.enum(END_IDS).catch(DEFAULT_END).default(DEFAULT_END),
   questions: z.array(questionSchema).max(100, "Máximo de 100 perguntas.").default([]),
 });
 

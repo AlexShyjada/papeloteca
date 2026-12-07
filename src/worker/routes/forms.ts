@@ -52,16 +52,16 @@ async function save(c: Context<AppEnv>, id?: string) {
     if (!existing) throw new HttpError(404, "Formulário não encontrado.");
     const slug = body.slug ? await uniqueSlug(env, body.slug, id) : existing.slug;
     stmts.push(
-      env.DB.prepare("UPDATE forms SET slug=?, title=?, description=?, success_message=?, active=?, updated_at=? WHERE id=?")
-        .bind(slug, body.title, body.description, body.success_message, body.active ? 1 : 0, t, id),
+      env.DB.prepare("UPDATE forms SET slug=?, title=?, description=?, success_message=?, active=?, cover_image=?, end_image=?, updated_at=? WHERE id=?")
+        .bind(slug, body.title, body.description, body.success_message, body.active ? 1 : 0, body.cover_image, body.end_image, t, id),
       env.DB.prepare("DELETE FROM questions WHERE form_id = ?").bind(id)
     );
   } else {
     id = uuid();
     const slug = await uniqueSlug(env, body.slug || body.title);
     stmts.push(
-      env.DB.prepare("INSERT INTO forms (id, slug, title, description, success_message, active, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)")
-        .bind(id, slug, body.title, body.description, body.success_message, body.active ? 1 : 0, t, t)
+      env.DB.prepare("INSERT INTO forms (id, slug, title, description, success_message, active, cover_image, end_image, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
+        .bind(id, slug, body.title, body.description, body.success_message, body.active ? 1 : 0, body.cover_image, body.end_image, t, t)
     );
   }
   body.questions.forEach((q, i) =>

@@ -17,6 +17,8 @@ import { useDeleteForm, useForm, useSaveForm } from "../queries";
 import { QuestionEditor, QuestionPreview } from "./QuestionEditor";
 import { blankQuestion, withType } from "./questionTypes";
 import { TypeSelect } from "./TypeSelect";
+import { ImagePicker } from "./ImagePicker";
+import { COVER_IMAGES, coverSrc, DEFAULT_COVER, DEFAULT_END, END_IMAGES, endSrc } from "../../../shared/imageLibrary";
 import s from "./Forms.module.css";
 
 const EMPTY: FormInput = {
@@ -24,6 +26,8 @@ const EMPTY: FormInput = {
   description: "",
   success_message: "Recebemos seu briefing! Entraremos em contato em breve.",
   active: true,
+  cover_image: DEFAULT_COVER,
+  end_image: DEFAULT_END,
   questions: [{ ...blankQuestion("long_text"), label: "Qual é o objetivo do projeto?", required: true }],
 };
 
@@ -48,7 +52,7 @@ export function FormEditor({ id }: { id?: string }) {
   if (id && form.isPending) return <div className={s.editorPage}><Skeleton style={{ height: 360, margin: 24 }} /></div>;
   if (id && form.isError) return <ErrorState error={form.error} onRetry={() => form.refetch()} />;
   const initial: FormInput = form.data
-    ? { title: form.data.title, description: form.data.description, success_message: form.data.success_message, active: form.data.active, slug: form.data.slug, questions: form.data.questions }
+    ? { title: form.data.title, description: form.data.description, success_message: form.data.success_message, active: form.data.active, slug: form.data.slug, cover_image: form.data.cover_image, end_image: form.data.end_image, questions: form.data.questions }
     : EMPTY;
   return <Editor id={id} initial={initial} />;
 }
@@ -182,6 +186,8 @@ function Editor({ id, initial }: { id?: string; initial: FormInput }) {
           {(f) => <Textarea id={f.id} aria-describedby={f.describedBy} rows={5} maxLength={2000} value={draft.description}
             placeholder="Ex.: Conte sobre o seu projeto. Leva uns 5 minutos." onChange={(e) => update({ description: e.target.value })} />}
         </Field>
+        <ImagePicker label="Imagem de capa" help="Aparece na abertura do formulário." name="cover" wide
+          options={COVER_IMAGES} value={draft.cover_image ?? DEFAULT_COVER} src={coverSrc} onChange={(id) => update({ cover_image: id })} />
       </div>
     </div>
   ) : selected === "client" ? (
@@ -201,11 +207,14 @@ function Editor({ id, initial }: { id?: string; initial: FormInput }) {
         {(f) => <Textarea id={f.id} aria-describedby={f.describedBy} rows={4} maxLength={1000} value={draft.success_message}
           onChange={(e) => update({ success_message: e.target.value })} />}
       </Field>
+      <ImagePicker label="Imagem final" help="Aparece junto da mensagem, com o confete." name="end"
+        options={END_IMAGES} value={draft.end_image ?? DEFAULT_END} src={endSrc} onChange={(id) => update({ end_image: id })} />
     </div>
   );
 
   const preview = current ? <QuestionPreview question={current} number={qIndex + 1} /> : selected === "start" ? (
     <div className={s.preview} aria-hidden="true">
+      <img className={s.previewCover} src={coverSrc(draft.cover_image ?? DEFAULT_COVER)} alt="" />
       <p className={s.previewTitle}>{draft.title || <span className={s.placeholderText}>Título do formulário</span>}</p>
       <p className={s.previewHelp} style={{ whiteSpace: "pre-wrap" }}>{draft.description || "Descrição do formulário"}</p>
     </div>
@@ -215,8 +224,8 @@ function Editor({ id, initial }: { id?: string; initial: FormInput }) {
     </div>
   ) : (
     <div className={`${s.preview} ${s.previewDone}`} aria-hidden="true">
-      <span className={s.doneIcon}><Icon name="check" size={22} /></span>
-      <p className={s.previewTitle}>Briefing enviado</p>
+      <img className={s.previewEnd} src={endSrc(draft.end_image ?? DEFAULT_END)} alt="" />
+      <p className={s.previewTitle}>Briefing enviado!</p>
       <p className={s.previewHelp}>{draft.success_message}</p>
     </div>
   );

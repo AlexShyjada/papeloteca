@@ -7,6 +7,7 @@ import { EmptyState, Skeleton } from "../ui/Feedback";
 import { Icon } from "../ui/Icon";
 import { Logo } from "../ui/Logo";
 import { ImageUploader, type UploadItem } from "./ImageUploader";
+import { coverSrc, endSrc } from "../../shared/imageLibrary";
 import s from "./PublicForm.module.css";
 
 const slug = location.pathname.split("/").filter(Boolean)[1] ?? "";
@@ -35,7 +36,7 @@ export function PublicForm() {
         <header className={s.top}><Logo /></header>
         <main className={s.main}>
           {loadError ? <EmptyState icon="alert" title="Formulário indisponível" text={loadError} />
-            : done !== null ? <Success message={done} />
+            : done !== null ? <Success message={done} image={endSrc(form?.end_image ?? "")} />
             : <><Skeleton style={{ height: 40, width: "70%" }} /><Skeleton style={{ height: 240, marginTop: 24 }} /></>}
         </main>
       </div>
@@ -44,13 +45,13 @@ export function PublicForm() {
   return <StepForm form={form} onDone={(m) => { sessionStorage.removeItem(DRAFT_KEY); setDone(m); }} />;
 }
 
-function Success({ message }: { message: string }) {
+function Success({ message, image }: { message: string; image: string }) {
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => { ref.current?.focus(); window.scrollTo(0, 0); navigator.vibrate?.([10, 40, 14]); }, []);
   return (
     <div className={s.success} role="status">
       <div className={s.successArt}>
-        <img src="/brand/form-sent.webp" alt="" width={360} height={360} />
+        <img src={image} alt="" width={360} height={360} />
         <Confetti burst={1} count={28} />
       </div>
       <h1 ref={ref} tabIndex={-1}>Briefing enviado!</h1>
@@ -254,7 +255,7 @@ function StepForm({ form, onDone }: { form: PublicFormData; onDone: (msg: string
   if (step.kind === "intro") {
     body = (
       <div className={s.introStep}>
-        <div className={s.introArt} aria-hidden="true" />
+        <div className={s.introArt} style={{ backgroundImage: `url("${coverSrc(form.cover_image)}")` }} aria-hidden="true" />
         <div className={s.introText}>
           <span className={s.introKicker}>✂ Briefing · Papeloteca</span>
           <h1 data-step-title tabIndex={-1}>{form.title}</h1>

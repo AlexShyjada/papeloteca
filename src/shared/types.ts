@@ -69,6 +69,9 @@ export interface Form {
   description: string;
   success_message: string;
   active: boolean;
+  /** Imagem de capa e imagem final, do banco em src/shared/imageLibrary.ts */
+  cover_image: string;
+  end_image: string;
   created_at: number;
   updated_at: number;
 }
@@ -89,6 +92,8 @@ export interface FormInput {
   success_message: string;
   active: boolean;
   slug?: string;
+  cover_image?: string;
+  end_image?: string;
   questions: Question[];
 }
 
@@ -139,6 +144,8 @@ export interface SubmissionDetail extends Omit<SubmissionSummary, "image_count">
 export interface PublicFormData {
   title: string;
   description: string;
+  cover_image: string;
+  end_image: string;
   questions: Question[];
   limits: { max_upload_bytes: number; image_types: string[] };
 }

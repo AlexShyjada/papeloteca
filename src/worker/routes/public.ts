@@ -39,6 +39,8 @@ publicApi.get("/forms/:slug", async (c) => {
   return c.json<PublicFormData>({
     title: form.title,
     description: form.description,
+    cover_image: form.cover_image,
+    end_image: form.end_image,
     questions: await getQuestions(c.env, form.id),
     limits: { max_upload_bytes: MAX_UPLOAD_BYTES, image_types: [...IMAGE_TYPES] },
   });
