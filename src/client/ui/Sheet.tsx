@@ -34,13 +34,43 @@ export function Sheet({ title, onClose, children, footer, headerAction, variant 
     // ignora eventos "close" atrasados (ex.: remontagem do StrictMode reabre o diálogo antes do evento disparar)
     const handleClose = () => { if (!dialog.open) onCloseRef.current(); };
     dialog.addEventListener("close", handleClose);
+
+    // Fechar com animação, venha de onde vier (scrim, X, Esc, "Cancelar" que chama dialog.close()):
+    // o bottom sheet e a tela cheia descem; no desktop e no diálogo básico, some com fade.
+    const nativeClose = HTMLDialogElement.prototype.close.bind(dialog);
+    let closing = false;
+    const animatedClose = () => {
+      if (closing || !dialog.open) return;
+      closing = true;
+      dialog.classList.add(s.closing);
+      const slide = variant !== "dialog" && !matchMedia("(min-width: 744px)").matches;
+      const from = getComputedStyle(dialog).transform;
+      const start = from === "none" ? "translateY(0)" : from;
+      const anim = matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? null
+        : dialog.animate(
+            slide
+              ? [{ transform: start }, { transform: "translateY(100%)" }]
+              : [{ opacity: 1, transform: start }, { opacity: 0, transform: "translateY(16px) scale(0.98)" }],
+            { duration: slide ? 250 : 180, easing: "cubic-bezier(0.3, 0, 0.8, 0.15)", fill: "forwards" }
+          );
+      let done = false;
+      const finish = () => { if (!done) { done = true; nativeClose(); } };
+      (anim ? anim.finished : Promise.resolve()).catch(() => {}).finally(finish);
+      setTimeout(finish, 400); // garantia: aba em segundo plano pausa animações
+    };
+    dialog.close = animatedClose;
+    const onCancel = (e: Event) => { e.preventDefault(); animatedClose(); }; // Esc
+    dialog.addEventListener("cancel", onCancel);
+
     return () => {
       dialog.removeEventListener("close", handleClose);
+      dialog.removeEventListener("cancel", onCancel);
       document.body.style.overflow = "";
-      if (dialog.open) dialog.close();
+      if (dialog.open) nativeClose();
       if (opener?.isConnected) opener.focus();
     };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const close = () => ref.current?.close();
 
@@ -58,11 +88,11 @@ export function Sheet({ title, onClose, children, footer, headerAction, variant 
   const onPointerUp = () => {
     if (!drag.current || !ref.current) return;
     const dismiss = drag.current.dy > 96;
-    ref.current.style.transition = "transform 200ms";
-    ref.current.style.transform = dismiss ? "translateY(100%)" : "";
     drag.current = null;
-    if (dismiss) setTimeout(close, 180);
-    else setTimeout(() => ref.current && (ref.current.style.transition = ""), 200);
+    if (dismiss) return close(); // desce a partir de onde o dedo soltou
+    ref.current.style.transition = "transform 200ms";
+    ref.current.style.transform = "";
+    setTimeout(() => ref.current && (ref.current.style.transition = ""), 200);
   };
 
   const cls = [s.dialog, variant === "fullscreen" ? s.fullscreen : variant === "sheet" ? s.sheet : s.basic].join(" ");
