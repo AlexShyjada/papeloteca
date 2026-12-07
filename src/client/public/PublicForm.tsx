@@ -46,14 +46,54 @@ export function PublicForm() {
 
 function Success({ message }: { message: string }) {
   const ref = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { ref.current?.focus(); window.scrollTo(0, 0); }, []);
+  useEffect(() => { ref.current?.focus(); window.scrollTo(0, 0); navigator.vibrate?.([10, 40, 14]); }, []);
   return (
     <div className={s.success} role="status">
-      <div className={s.successIcon}><Icon name="check" size={36} /></div>
-      <h1 ref={ref} tabIndex={-1}>Briefing enviado</h1>
+      <div className={s.successArt}>
+        <img src="/brand/form-sent.webp" alt="" width={360} height={360} />
+        <Confetti burst={1} count={28} />
+      </div>
+      <h1 ref={ref} tabIndex={-1}>Briefing enviado!</h1>
       <p>{message}</p>
+      <p className={s.successNote}>Agradecemos a confiança. Agora é com a gente ♥</p>
     </div>
   );
+}
+
+// ---------- Pequenas recompensas ao avançar: confete de papel + adesivo de incentivo
+const PAPER = ["#fd0256", "#fe6799", "#ffccdd", "#903cb4", "#fe9abb", "#c9a46c"];
+
+/** Explosão de corações e tirinhas de papel nas cores da marca. Some sozinha; desligada em "reduzir movimento". */
+function Confetti({ burst, count = 18 }: { burst: number; count?: number }) {
+  const pieces = useMemo(() => Array.from({ length: count }, (_, i) => {
+    const a = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+    const dist = 70 + Math.random() * 110;
+    return {
+      x: Math.cos(a) * dist, y: Math.sin(a) * dist * 0.75 - 40, r: Math.random() * 540 - 270,
+      d: 650 + Math.random() * 450, c: PAPER[i % PAPER.length], heart: i % 3 === 0, s: 0.7 + Math.random() * 0.7,
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [burst, count]);
+  if (!burst) return null;
+  return (
+    <div className={s.confetti} key={burst} aria-hidden="true">
+      {pieces.map((p, i) => (
+        <span key={i} className={p.heart ? s.pieceHeart : s.piece}
+          style={{ "--x": `${p.x}px`, "--y": `${p.y}px`, "--r": `${p.r}deg`, "--d": `${p.d}ms`, "--c": p.c, "--s": p.s } as React.CSSProperties}>
+          {p.heart ? "♥" : ""}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+const CHEERS = ["Ótimo começo!", "Anotado com carinho!", "Isso ajuda muito!", "Que ideia boa!", "Seguimos juntos!", "Adoramos saber disso!"];
+function cheerFor(to: number, total: number, from: number) {
+  if (to === 1) return "Vamos lá! Começando pelo básico";
+  if (to === total) return "Última etapa! Você arrasou";
+  if (from / total < 0.5 && to / total >= 0.5) return "Metade do caminho!";
+  if (to / total >= 0.75) return "Quase lá!";
+  return CHEERS[(to - 2) % CHEERS.length];
 }
 
 function loadDraft(): { contact: Contact; answers: Record<string, AnswerValue> } | null {
@@ -70,6 +110,8 @@ function StepForm({ form, onDone }: { form: PublicFormData; onDone: (msg: string
   const [dir, setDir] = useState<1 | -1>(1);
   const [sending, setSending] = useState(false);
   const [alert, setAlert] = useState("");
+  const [burst, setBurst] = useState(0);
+  const [cheer, setCheer] = useState("");
   const honeypot = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
 
@@ -145,11 +187,24 @@ function StepForm({ form, onDone }: { form: PublicFormData; onDone: (msg: string
     return e;
   }
 
-  function go(to: number) {
-    setDir(to > index ? 1 : -1);
+  function go(to: number, celebrate = false) {
+    const target = Math.max(0, Math.min(steps.length - 1, to));
+    setDir(target > index ? 1 : -1);
     setAlert("");
-    setIndex(Math.max(0, Math.min(steps.length - 1, to)));
+    if (celebrate && target > index) {
+      setBurst(Date.now());
+      setCheer(cheerFor(target, total, index));
+      navigator.vibrate?.(12);
+    } else setCheer("");
+    setIndex(target);
   }
+
+  // O adesivo de incentivo some sozinho
+  useEffect(() => {
+    if (!cheer) return;
+    const t = setTimeout(() => setCheer(""), 2200);
+    return () => clearTimeout(t);
+  }, [cheer, burst]);
 
   function focusFirstError() {
     requestAnimationFrame(() => bodyRef.current?.querySelector<HTMLElement>("[aria-invalid=true], fieldset input, [role=group] input")?.focus());
@@ -159,7 +214,7 @@ function StepForm({ form, onDone }: { form: PublicFormData; onDone: (msg: string
     ev?.preventDefault();
     const e = validateStep(step);
     if (Object.keys(e).length) { setErrors((x) => ({ ...x, ...e })); focusFirstError(); return; }
-    if (!isLast) return go(index + 1);
+    if (!isLast) return go(index + 1, true);
     submit();
   }
 
@@ -199,9 +254,13 @@ function StepForm({ form, onDone }: { form: PublicFormData; onDone: (msg: string
   if (step.kind === "intro") {
     body = (
       <div className={s.introStep}>
-        <h1 data-step-title tabIndex={-1}>{form.title}</h1>
-        {form.description && <p className={s.lead}>{form.description}</p>}
-        <p className={s.meta}><Icon name="calendar" size={16} />Leva cerca de {minutes} min · {form.questions.length + 1} etapas<span className={s.keyHint}> · pressione Enter para avançar</span></p>
+        <div className={s.introArt} aria-hidden="true" />
+        <div className={s.introText}>
+          <span className={s.introKicker}>✂ Briefing · Papeloteca</span>
+          <h1 data-step-title tabIndex={-1}>{form.title}</h1>
+          {form.description && <p className={s.lead}>{form.description}</p>}
+          <p className={s.meta}><Icon name="calendar" size={16} />Leva cerca de {minutes} min · {form.questions.length + 1} etapas<span className={s.keyHint}> · pressione Enter para avançar</span></p>
+        </div>
       </div>
     );
   } else if (step.kind === "contact") {
@@ -241,17 +300,25 @@ function StepForm({ form, onDone }: { form: PublicFormData; onDone: (msg: string
   }
 
   return (
-    <div className={s.stepPage}>
+    <div className={s.stepPage} data-intro={step.kind === "intro" || undefined}>
       <header className={s.stepTop}>
         <Logo />
         {index > 0 && <span className={s.counter}>Etapa {index} de {total}</span>}
       </header>
       <div className={s.progressTrack} role="progressbar" aria-label="Progresso do briefing" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
         <span style={{ width: `${progress}%` }} />
+        <i className={s.progressHeart} style={{ left: `${progress}%` }} aria-hidden="true">♥</i>
       </div>
 
       <form className={s.stepForm} onSubmit={next} noValidate>
-        <div key={index} ref={bodyRef} className={s.stepBody} data-dir={dir}>{body}</div>
+        <div className={s.sheetWrap}>
+          {cheer && <span key={burst} className={s.cheer} role="status">{cheer}</span>}
+          <Confetti burst={burst} />
+          <div key={index} ref={bodyRef} className={step.kind === "intro" ? s.stepBody : `${s.stepBody} ${s.sheet}`} data-dir={dir}>
+            {step.kind !== "intro" && <span className={s.sheetTape} aria-hidden="true" />}
+            {body}
+          </div>
+        </div>
 
         {alert && <p className={s.alert} role="alert"><Icon name="alert" size={18} />{alert}</p>}
 

@@ -142,3 +142,141 @@
 @media (pointer: fine) and (min-width: 744px) { .enterHint { display: inline; } }
 .keyHint { display: none; }
 @media (pointer: fine) { .keyHint { display: inline; } }
+
+/* =====================================================================
+   Identidade de papelaria no formulário (papel pontilhado, fita washi,
+   adesivos) + recompensas ao avançar (confete de papel e incentivo)
+   ===================================================================== */
+.page, .stepPage {
+  background-color: var(--surface);
+  background-image: radial-gradient(color-mix(in srgb, var(--brand) 22%, transparent) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+}
+@media (prefers-color-scheme: dark) {
+  .page, .stepPage { background-image: radial-gradient(color-mix(in srgb, var(--brand) 14%, transparent) 1px, transparent 1.4px); }
+}
+.stepTop { background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+
+/* Barra de progresso = fita washi que vai sendo colada, com um coração na ponta */
+.progressTrack { position: relative; height: 10px; background: color-mix(in srgb, var(--brand) 10%, var(--surface)); overflow: visible; }
+.progressTrack span {
+  border-radius: 0 2px 2px 0;
+  background: repeating-linear-gradient(-45deg, var(--brand) 0 7px, #fe6799 7px 14px);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.progressHeart {
+  position: absolute; top: 50%; width: 22px; height: 22px; margin-left: -11px; transform: translateY(-50%);
+  display: grid; place-items: center; border-radius: 50%; background: var(--surface); color: var(--brand);
+  font-style: normal; font-size: 14px; line-height: 1; box-shadow: 0 1px 4px rgba(101, 1, 34, 0.25);
+  transition: left 300ms var(--ease);
+}
+
+/* Folha de papel presa com fita */
+.sheetWrap { position: relative; flex: 1; display: flex; flex-direction: column; }
+.sheet {
+  position: relative; padding: var(--s-6) var(--s-5) var(--s-5);
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--brand) 18%, transparent), 0 8px 24px rgba(101, 1, 34, 0.07);
+}
+.sheetTape {
+  position: absolute; top: -12px; left: 50%; width: 104px; height: 24px; transform: translateX(-50%) rotate(-3deg);
+  background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--brand) 55%, transparent) 0 8px, color-mix(in srgb, #ffccdd 85%, transparent) 8px 16px);
+  border-radius: 2px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); opacity: 0.9;
+  -webkit-mask: linear-gradient(90deg, transparent 0 3px, #000 3px calc(100% - 3px), transparent calc(100% - 3px));
+}
+
+/* Número da etapa como adesivo */
+.stepNum {
+  display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 8px; margin-right: var(--s-2);
+  border-radius: 999px; background: var(--brand); color: #fff; font-size: var(--fs-sm); font-weight: 800;
+  transform: rotate(-6deg); box-shadow: 0 2px 0 #cb014b; vertical-align: 0.15em;
+}
+.stepNum .arrow { display: none; }
+
+/* Opções como cartõezinhos de papel com etiqueta de letra */
+.letterChoices { gap: var(--s-2); }
+.letterChoices > label {
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface); min-height: 52px;
+  transition: border-color var(--dur), background-color var(--dur), transform 120ms var(--ease);
+}
+.letterChoices > label:hover { border-color: color-mix(in srgb, var(--brand) 50%, var(--border)); }
+.letterChoices > label:active { transform: scale(0.99); }
+.letterChoices > label:has(input:checked) {
+  background: color-mix(in srgb, var(--brand) 12%, var(--surface)); border-color: var(--brand); color: var(--text);
+}
+.letter { border-color: color-mix(in srgb, var(--brand) 40%, var(--border)); color: var(--brand-strong); background: color-mix(in srgb, var(--brand) 6%, var(--surface)); }
+.letterChoices > label:has(input:checked) .letter { background: var(--brand); border-color: var(--brand); color: #fff; }
+@media (prefers-color-scheme: dark) { .letter { color: var(--brand); } }
+
+/* Abertura: texto + foto de materiais (no celular, a foto vira faixa) */
+.introStep { display: flex; flex-direction: column; gap: var(--s-5); }
+.introArt {
+  height: 180px; margin: calc(-1 * var(--s-6)) calc(-1 * var(--s-4)) 0; border-radius: 0 0 28px 28px;
+  background: #ffccdd url("/brand/login-craft-600.webp") center 35% / cover no-repeat;
+}
+.introKicker {
+  display: inline-block; margin-bottom: var(--s-3); padding: 4px 12px; border-radius: 999px; transform: rotate(-2deg);
+  background: #ffccdd; color: #910836; font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+}
+
+/* Adesivo de incentivo */
+.cheer {
+  position: absolute; z-index: 5; top: -22px; right: 8px;
+  padding: 8px 14px; border-radius: 999px; background: #903cb4; color: #fff;
+  font-size: var(--fs-sm); font-weight: 800; box-shadow: 0 6px 16px rgba(144, 60, 180, 0.35);
+  animation: cheerIn 2200ms var(--ease) both;
+}
+@keyframes cheerIn {
+  0% { opacity: 0; transform: translateY(8px) rotate(-8deg) scale(0.6); }
+  12% { opacity: 1; transform: translateY(0) rotate(4deg) scale(1.08); }
+  20% { transform: rotate(-3deg) scale(1); }
+  82% { opacity: 1; transform: rotate(-3deg) scale(1); }
+  100% { opacity: 0; transform: translateY(-10px) rotate(-3deg) scale(0.96); }
+}
+
+/* Confete de papel */
+.confetti { position: absolute; z-index: 4; top: 24px; left: 50%; width: 0; height: 0; pointer-events: none; }
+.piece, .pieceHeart {
+  position: absolute; left: 0; top: 0; opacity: 0;
+  animation: paperBurst var(--d) cubic-bezier(0.15, 0.6, 0.3, 1) forwards;
+}
+.piece { width: 8px; height: 14px; border-radius: 2px; background: var(--c); }
+.pieceHeart { color: var(--c); font-size: 18px; line-height: 1; }
+@keyframes paperBurst {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0) scale(calc(var(--s) * 0.4)); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 60px)) rotate(var(--r)) scale(var(--s)); }
+}
+
+/* Tela final */
+.success { position: relative; padding-top: var(--s-6); }
+.successArt { position: relative; width: min(280px, 72vw); margin: 0 auto var(--s-5); }
+.successArt img { display: block; width: 100%; height: auto; border-radius: 24px; box-shadow: 0 12px 30px rgba(101, 1, 34, 0.15); transform: rotate(-2deg); }
+.successArt .confetti { top: 45%; }
+.success h1 { font-size: var(--fs-3xl); font-weight: 800; letter-spacing: -0.02em; }
+.successNote { margin-top: var(--s-4) !important; color: #cb014b !important; font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti { display: none; }
+  .cheer { animation: none; }
+  .progressHeart { transition: none; }
+}
+
+@media (min-width: 744px) {
+  .sheet { padding: var(--s-7) var(--s-6) var(--s-6); }
+  .sheetWrap { flex: none; margin-top: 4vh; }
+  .stepBody.sheet { padding-top: var(--s-7); }
+  .cheer { top: -26px; right: -14px; }
+  .introArt { margin: 0; height: 220px; border-radius: 20px; background-image: url("/brand/login-craft.webp"); }
+  .successArt { width: 320px; }
+}
+@media (min-width: 950px) {
+  .stepPage[data-intro] .stepForm { max-width: 1080px; }
+  .stepPage[data-intro] .sheetWrap { margin-top: 2vh; }
+  .introStep { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: var(--s-8); }
+  .introArt { order: 2; height: min(52vh, 480px); aspect-ratio: 4 / 5; justify-self: center; width: auto; border-radius: 24px; box-shadow: 0 16px 40px rgba(101, 1, 34, 0.14); transform: rotate(1.5deg); }
+  .introText { order: 1; }
+}
+.sheetWrap { justify-content: center; }
+.stepBody.sheet { flex: none; }
+.stepPage[data-intro] .stepBody { justify-content: flex-start; }
