@@ -173,7 +173,7 @@
 /* Busca na barra do topo (celular): cobre a barra inteira enquanto está aberta */
 .topSearch {
   position: absolute; left: 0; right: 0; bottom: 0; height: 64px; z-index: 1;
-  display: flex; align-items: center; gap: var(--s-1); padding: 0 var(--s-1);
+  display: flex; align-items: center; gap: var(--s-1); padding: 0 var(--s-1) 0 var(--s-4);
   background: var(--surface);
 }
 .topSearch input {

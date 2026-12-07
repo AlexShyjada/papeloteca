@@ -233,14 +233,13 @@ export function PedidosTop({ meta, search }: { meta?: string; search?: TopSearch
           <IconButton icon="share" label="Enviar formulário" onClick={() => setSharing(true)} />
           {searching && search && (
             <div className={s.topSearch} role="search">
-              <IconButton icon="left" label="Fechar busca" onClick={closeSearch} />
               <input
                 type="search" autoFocus enterKeyHint="search" autoComplete="off" aria-label={search.placeholder}
                 placeholder={search.placeholder} value={search.value}
                 onChange={(e) => search.onChange(e.target.value)}
                 onKeyDown={(e) => e.key === "Escape" && closeSearch()}
               />
-              {search.value && <IconButton icon="close" label="Limpar busca" onClick={() => search.onChange("")} />}
+              <IconButton icon="close" label="Fechar busca" onClick={closeSearch} />
             </div>
           )}
         </>,
