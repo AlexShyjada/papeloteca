@@ -162,3 +162,34 @@ export async function ipHash(c: Context<AppEnv>) {
   const ip = c.req.header("cf-connecting-ip") ?? "local";
   return (await sha256(`${ip}|${await sessionSecret(c.env)}`)).slice(0, 22);
 }
+
+// ---------- Links de convite e de redefinição de senha
+const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+export type TokenKind = "invite" | "reset";
+
+/** Cria um link de uso único (7 dias) e invalida os anteriores do mesmo usuário. Devolve o token cru. */
+export async function createUserToken(env: Env, userId: string, kind: TokenKind) {
+  const token = b64url(crypto.getRandomValues(new Uint8Array(24)).buffer);
+  const t = now();
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM user_tokens WHERE user_id = ?").bind(userId),
+    env.DB.prepare("INSERT INTO user_tokens (token_hash, user_id, kind, expires_at, created_at) VALUES (?,?,?,?,?)")
+      .bind(await sha256(token), userId, kind, t + TOKEN_TTL_MS, t),
+  ]);
+  return token;
+}
+
+/** Usuário dono de um link ainda válido (não usado e não vencido). */
+export async function tokenUser(env: Env, token: string) {
+  return env.DB.prepare(
+    `SELECT u.*, t.kind, t.token_hash FROM user_tokens t JOIN users u ON u.id = t.user_id
+     WHERE t.token_hash = ? AND t.used_at IS NULL AND t.expires_at > ?`
+  ).bind(await sha256(token), now()).first<UserRow & { kind: TokenKind; token_hash: string }>();
+}
+
+export async function markTokenUsed(env: Env, tokenHash: string) {
+  await env.DB.prepare("UPDATE user_tokens SET used_at = ? WHERE token_hash = ?").bind(now(), tokenHash).run();
+}
+
+/** Senha impossível de adivinhar: bloqueia o login até a pessoa criar a própria senha pelo link. */
+export const unusablePassword = () => hashPassword(b64url(crypto.getRandomValues(new Uint8Array(32)).buffer));

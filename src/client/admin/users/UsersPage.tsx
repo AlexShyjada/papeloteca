@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from "react";
-import { type TemporaryPasswordResult, type User, type UserRole, USER_ROLE_LABELS } from "../../../shared/types";
+import { type InviteResult, type User, type UserRole, USER_ROLE_LABELS } from "../../../shared/types";
 import { errorMessage } from "../../lib/api";
-import { Button, Fab, IconButton } from "../../ui/Button";
+import { Button, buttonClass, Fab, IconButton } from "../../ui/Button";
 import { Badge } from "../../ui/Chip";
 import { useConfirm } from "../../ui/Confirm";
 import { ErrorState, Skeleton } from "../../ui/Feedback";
@@ -23,16 +23,18 @@ export function UsersPage() {
   const confirm = useConfirm();
   const toast = useToast();
   const [editing, setEditing] = useState<Editing>(null);
-  const [issued, setIssued] = useState<TemporaryPasswordResult | null>(null);
+  const [issued, setIssued] = useState<InviteResult | null>(null);
 
   async function resetPassword(u: User) {
     const ok = await confirm({
       title: "Resetar senha?",
-      message: `${u.name} será desconectado de todos os aparelhos e vai precisar entrar com uma senha temporária nova.`,
+      message: `A senha atual de ${u.name} deixa de valer e a pessoa sai de todos os aparelhos. Ela recebe um link para criar uma senha nova.`,
       confirmLabel: "Resetar senha",
     });
-    if (ok) reset.mutate(u.id, { onSuccess: setIssued, onError: (e) => toast(errorMessage(e), { type: "error" }) });
+    if (ok) reset.mutate({ id: u.id, kind: "reset" }, { onSuccess: setIssued, onError: (e) => toast(errorMessage(e), { type: "error" }) });
   }
+
+  const resend = (u: User) => reset.mutate({ id: u.id, kind: "resend" }, { onSuccess: setIssued, onError: (e) => toast(errorMessage(e), { type: "error" }) });
 
   async function remove(u: User) {
     const ok = await confirm({ title: "Remover usuário?", message: `${u.name} (${u.email}) perde o acesso ao painel.`, confirmLabel: "Remover usuário", danger: true });
@@ -43,7 +45,7 @@ export function UsersPage() {
 
   return (
     <div className={s.wrap}>
-      <PageHeader title="Usuários" text="Quem pode acessar o painel. Senhas temporárias aparecem uma única vez." action={<Button icon="plus" onClick={add}>Novo usuário</Button>} />
+      <PageHeader title="Usuários" text="Quem pode acessar o painel. Cada pessoa recebe um link para criar a própria senha." action={<Button icon="plus" onClick={add}>Novo usuário</Button>} />
       {users.isPending ? (
         <Skeleton style={{ height: 240 }} />
       ) : users.isError ? (
@@ -60,7 +62,11 @@ export function UsersPage() {
                   <div className={s.email}>{u.email}</div>
                   <div className={s.tags}>
                     <Badge tone={u.role === "admin" ? "success" : "off"}>{USER_ROLE_LABELS[u.role]}</Badge>
-                    {u.must_change_password && <span className={s.pending}><Icon name="alert" size={14} />Senha temporária</span>}
+                    {u.must_change_password && !self && (
+                      <button type="button" className={s.pendingBtn} onClick={() => resend(u)} title="Gerar e enviar um link novo">
+                        <Icon name="mail" size={14} />Convite pendente · reenviar
+                      </button>
+                    )}
                   </div>
                 </div>
                 <div className={s.actions}>
@@ -75,14 +81,14 @@ export function UsersPage() {
       )}
       <Fab icon="plus" onClick={add}>Novo usuário</Fab>
       {editing && <UserSheet user={editing.user} isSelf={editing.user?.id === me.id} onClose={() => setEditing(null)} onCreated={setIssued} />}
-      {issued && <TemporaryPasswordSheet result={issued} onClose={() => setIssued(null)} />}
+      {issued && <InviteSheet result={issued} onClose={() => setIssued(null)} />}
     </div>
   );
 }
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 
-function UserSheet({ user, isSelf, onClose, onCreated }: { user: User | null; isSelf: boolean; onClose: () => void; onCreated: (r: TemporaryPasswordResult) => void }) {
+function UserSheet({ user, isSelf, onClose, onCreated }: { user: User | null; isSelf: boolean; onClose: () => void; onCreated: (r: InviteResult) => void }) {
   const [name, setName] = useState(user?.name ?? "");
   const [email, setEmail] = useState(user?.email ?? "");
   const [role, setRole] = useState<UserRole>(user?.role ?? "member");
@@ -148,11 +154,12 @@ function UserSheet({ user, isSelf, onClose, onCreated }: { user: User | null; is
   );
 }
 
-/** Mostra a senha temporária uma única vez, com atalho para copiar o acesso completo. */
-function TemporaryPasswordSheet({ result, onClose }: { result: TemporaryPasswordResult; onClose: () => void }) {
+/** Link de convite/redefinição: enviado por e-mail (se configurado) e sempre disponível para copiar. */
+function InviteSheet({ result, onClose }: { result: InviteResult; onClose: () => void }) {
   const toast = useToast();
-  const { user, temporary_password: pw } = result;
-  const access = `Acesso ao painel Papeloteca\nEndereço: ${location.origin}\nE-mail: ${user.email}\nSenha temporária: ${pw}\nNo primeiro acesso você vai criar a sua própria senha.`;
+  const { user, link, emailed } = result;
+  const first = user.name.split(/\s+/)[0];
+  const message = `Oi, ${first}! Aqui está o seu acesso ao painel da Papeloteca ♥ Crie sua senha neste link (vale por 7 dias): ${link}`;
   const copy = async (text: string, msg: string) => {
     try { await navigator.clipboard.writeText(text); toast(msg); } catch { toast("Não foi possível copiar. Selecione e copie manualmente.", { type: "error" }); }
   };
@@ -160,22 +167,28 @@ function TemporaryPasswordSheet({ result, onClose }: { result: TemporaryPassword
   return (
     <Sheet
       variant="sheet"
-      title="Senha temporária"
+      title={emailed ? "Convite enviado" : "Link de acesso"}
       onClose={onClose}
       footer={
         <>
           <Button variant="link" onClick={(e) => e.currentTarget.closest("dialog")?.close()}>Concluir</Button>
-          <Button variant="dark" icon="copy" onClick={() => copy(access, "Acesso copiado")}>Copiar acesso</Button>
+          <a className={buttonClass({ variant: "dark" })} href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener">
+            <Icon name="whatsapp" size={18} />Enviar pelo WhatsApp
+          </a>
         </>
       }
     >
       <div className="stack">
-        <p>Envie para <strong>{user.name}</strong> ({user.email}). No primeiro acesso, a pessoa vai criar a própria senha.</p>
+        {emailed ? (
+          <p className={s.sent}><Icon name="check" size={18} />Enviamos um e-mail para <strong>{user.email}</strong> com o link para criar a senha.</p>
+        ) : (
+          <p className={s.notSent}><Icon name="alert" size={18} />O envio de e-mails ainda não está configurado. Copie o link e mande para <strong>{user.name}</strong>.</p>
+        )}
         <div className={s.secret}>
-          <code aria-label="Senha temporária">{pw}</code>
-          <IconButton icon="copy" label="Copiar senha" onClick={() => copy(pw, "Senha copiada")} />
+          <code className={s.link} aria-label="Link de acesso">{link}</code>
+          <IconButton icon="copy" label="Copiar link" onClick={() => copy(link, "Link copiado")} />
         </div>
-        <p className="muted small">Por segurança, esta senha não será mostrada de novo. Se perder, é só resetar outra vez.</p>
+        <p className="muted small">O link vale por 7 dias e só pode ser usado uma vez. Se expirar, é só reenviar.</p>
       </div>
     </Sheet>
   );

@@ -8,7 +8,7 @@ import { ConfirmProvider } from "../ui/Confirm";
 import { ErrorState } from "../ui/Feedback";
 import { Spinner } from "../ui/Button";
 import { qk, setSession, useMe } from "./queries";
-import { ForcePasswordPage, LoginPage } from "./LoginPage";
+import { AcceptInvitePage, ForcePasswordPage, LoginPage } from "./LoginPage";
 import { UsersPage } from "./users/UsersPage";
 import { ClientsPage } from "./clients/ClientsPage";
 import { Shell } from "./Shell";
@@ -44,6 +44,10 @@ function AuthGate() {
     window.addEventListener("auth:required", onExpired);
     return () => window.removeEventListener("auth:required", onExpired);
   }, [qc]);
+
+  // Link de convite/redefinição: tela pública, antes de qualquer verificação de sessão
+  const invite = location.pathname.match(/^\/convite\/([\w-]+)/);
+  if (invite) return <AcceptInvitePage token={invite[1]} onDone={(user) => setSession(qc, user)} />;
 
   if (me.isPending) return <div style={{ display: "grid", placeItems: "center", minHeight: "100dvh" }}><Spinner label="Carregando" /></div>;
   if (me.isError) return <ErrorState error={me.error} onRetry={() => me.refetch()} />;

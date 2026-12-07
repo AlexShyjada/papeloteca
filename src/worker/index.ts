@@ -5,8 +5,8 @@
 import { Hono } from "hono";
 import type { AppEnv, Env } from "./env";
 import { HttpError, now, parseBody } from "./http";
-import { authenticate, endSession, refreshSession, requireUser, setPassword, startSession, toUser, verifyPassword } from "./auth";
-import { changePasswordSchema, loginSchema } from "./schemas";
+import { authenticate, endSession, markTokenUsed, refreshSession, requireUser, setPassword, startSession, tokenUser, toUser, verifyPassword } from "./auth";
+import { acceptInviteSchema, changePasswordSchema, loginSchema } from "./schemas";
 import { users } from "./routes/users";
 import { clients } from "./routes/clients";
 import { forms } from "./routes/forms";
@@ -60,6 +60,21 @@ app.post("/api/auth/password", requireUser, async (c) => {
   await setPassword(c.env, me.id, next, false);
   await refreshSession(c, me.id); // mantém este aparelho conectado; os demais deixam de valer
   return c.json({ user: { ...me, must_change_password: false } });
+});
+// Convite / redefinição de senha por link (público: a pessoa ainda não tem senha)
+app.get("/api/auth/invite/:token", async (c) => {
+  const row = await tokenUser(c.env, c.req.param("token"));
+  if (!row) throw new HttpError(404, "Este link expirou ou já foi usado. Peça um novo a quem te deu acesso.");
+  return c.json({ name: row.name, email: row.email, kind: row.kind });
+});
+app.post("/api/auth/invite/:token", async (c) => {
+  const { password } = await parseBody(c, acceptInviteSchema);
+  const row = await tokenUser(c.env, c.req.param("token"));
+  if (!row) throw new HttpError(404, "Este link expirou ou já foi usado. Peça um novo a quem te deu acesso.");
+  await setPassword(c.env, row.id, password, false);
+  await markTokenUsed(c.env, row.token_hash);
+  await refreshSession(c, row.id);
+  return c.json({ user: { ...toUser(row), must_change_password: false } });
 });
 app.post("/api/auth/logout", (c) => {
   endSession(c);

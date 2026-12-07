@@ -177,10 +177,19 @@ export interface User {
   created_at: number;
 }
 
-/** Resposta ao criar um usuário ou resetar a senha: a senha temporária aparece uma única vez. */
-export interface TemporaryPasswordResult {
+/** Resposta ao criar um usuário ou resetar a senha: link de uso único (7 dias) para criar a senha. */
+export interface InviteResult {
   user: User;
-  temporary_password: string;
+  link: string;
+  /** true se o link foi enviado por e-mail (Brevo configurado). */
+  emailed: boolean;
+}
+
+/** Dados públicos de um link de convite/redefinição válido. */
+export interface InviteInfo {
+  name: string;
+  email: string;
+  kind: "invite" | "reset";
 }
 
 // ---------- Clientes

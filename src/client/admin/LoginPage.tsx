@@ -1,5 +1,5 @@
-import { type FormEvent, type ReactNode, useRef, useState } from "react";
-import type { User } from "../../shared/types";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import type { InviteInfo, User } from "../../shared/types";
 import { api, errorMessage } from "../lib/api";
 import { Button } from "../ui/Button";
 import { FloatingInput } from "../ui/Field";
@@ -129,6 +129,67 @@ export function ForcePasswordPage({ user, currentPassword, onDone, onCancel }: {
         <Button type="submit" block loading={loading} className={s.submit}>Salvar e entrar</Button>
       </form>
       <button type="button" className={s.link} onClick={onCancel}>Entrar com outra conta</button>
+    </AuthLayout>
+  );
+}
+
+/** Página aberta pelo link do e-mail: a pessoa cria a própria senha (convite ou redefinição). */
+export function AcceptInvitePage({ token, onDone }: { token: string; onDone: (user: User) => void }) {
+  const [info, setInfo] = useState<InviteInfo | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [errors, setErrors] = useState<{ next?: string; confirm?: string; form?: string }>({});
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    api<InviteInfo>(`/api/auth/invite/${encodeURIComponent(token)}`).then(setInfo).catch((e) => setLoadError(errorMessage(e)));
+  }, [token]);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const errs: typeof errors = {};
+    if (next.length < 8) errs.next = "Use pelo menos 8 caracteres.";
+    else if (confirm !== next) errs.confirm = "As senhas não são iguais.";
+    setErrors(errs);
+    if (Object.keys(errs).length) return form.querySelector<HTMLInputElement>("[aria-invalid=true]")?.focus();
+    setLoading(true);
+    try {
+      const res = await api<{ user: User }>(`/api/auth/invite/${encodeURIComponent(token)}`, { method: "POST", body: { password: next } });
+      history.replaceState(null, "", "/");
+      onDone(res.user);
+    } catch (ex) {
+      setErrors({ form: errorMessage(ex) });
+      setLoading(false);
+    }
+  }
+
+  if (loadError) {
+    return (
+      <AuthLayout>
+        <h1>Link indisponível</h1>
+        <p className={s.sub}>{loadError}</p>
+        <a className={s.link} href="/">Ir para o login</a>
+      </AuthLayout>
+    );
+  }
+  if (!info) return <AuthLayout><p className={s.sub}>Carregando…</p></AuthLayout>;
+
+  const first = info.name.split(/\s+/)[0];
+  return (
+    <AuthLayout>
+      <h1>{info.kind === "invite" ? `Boas-vindas, ${first}!` : `Nova senha, ${first}`}</h1>
+      <p className={s.sub}>{info.kind === "invite" ? "Crie sua senha para entrar." : "Crie uma senha nova para voltar a entrar."}</p>
+      <form className="stack" onSubmit={submit} noValidate>
+        <input type="email" autoComplete="username" value={info.email} readOnly hidden />
+        <FloatingInput id="email-ro" label="E-mail" value={info.email} readOnly disabled />
+        <FloatingInput id="next" type="password" label="Nova senha (mín. 8 caracteres)" autoComplete="new-password" autoFocus
+          value={next} error={errors.next} onChange={(e) => { setNext(e.target.value); setErrors({}); }} />
+        <FloatingInput id="confirm" type="password" label="Confirmar senha" autoComplete="new-password"
+          value={confirm} error={errors.confirm ?? errors.form} onChange={(e) => { setConfirm(e.target.value); setErrors({}); }} />
+        <Button type="submit" block loading={loading} className={s.submit}>Criar senha e entrar</Button>
+      </form>
     </AuthLayout>
   );
 }

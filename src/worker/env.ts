@@ -7,6 +7,10 @@ export interface Env {
   ADMIN_PASSWORD?: string;
   /** Opcional: sem ele, a chave das sessões é gerada e guardada no D1 (app_settings). */
   SESSION_SECRET?: string;
+  /** E-mails (Brevo): chave da API e remetente verificado. Opcionais. */
+  BREVO_API_KEY?: string;
+  EMAIL_FROM?: string;
+  EMAIL_FROM_NAME?: string;
 }
 
 export type AppEnv = { Bindings: Env; Variables: { user: import("../shared/types").User } };

@@ -1,5 +1,5 @@
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Column, ColumnColor, FormInput, FormSummary, FormWithQuestions, SubmissionDetail, SubmissionSummary, TemporaryPasswordResult, User, UserRole } from "../../shared/types";
+import type { Column, ColumnColor, FormInput, FormSummary, FormWithQuestions, SubmissionDetail, SubmissionSummary, InviteResult, User, UserRole } from "../../shared/types";
 import { api } from "../lib/api";
 
 export const qk = {
@@ -26,7 +26,7 @@ export const useUsers = () => useQuery({ queryKey: qk.users, queryFn: () => api<
 export function useCreateUser() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { name: string; email: string; role: UserRole }) => api<TemporaryPasswordResult>("/api/users", { method: "POST", body }),
+    mutationFn: (body: { name: string; email: string; role: UserRole }) => api<InviteResult>("/api/users", { method: "POST", body }),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.users }),
   });
 }
@@ -40,7 +40,8 @@ export function useUpdateUser() {
 export function useResetPassword() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => api<TemporaryPasswordResult>(`/api/users/${id}/reset-password`, { method: "POST" }),
+    mutationFn: ({ id, kind }: { id: string; kind: "reset" | "resend" }) =>
+      api<InviteResult>(`/api/users/${id}/${kind === "reset" ? "reset-password" : "resend-invite"}`, { method: "POST" }),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.users }),
   });
 }

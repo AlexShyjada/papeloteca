@@ -28,3 +28,10 @@
   .item { min-height: 72px; padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4); }
   .item + .item { border-color: var(--border); }
 }
+
+.pendingBtn { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px dashed var(--border-strong); border-radius: var(--r-pill); background: none; color: var(--text-secondary); font-size: var(--fs-xs); font-weight: 600; cursor: pointer; }
+.pendingBtn:hover { border-color: var(--brand); color: var(--brand-strong); }
+.sent, .notSent { display: flex; gap: var(--s-2); align-items: flex-start; padding: var(--s-3); border-radius: var(--r-sm); font-size: var(--fs-sm); }
+.sent { background: var(--success-soft); color: var(--success); }
+.notSent { background: #fff4e0; color: #8a4b00; }
+.link { font-size: var(--fs-sm) !important; letter-spacing: 0 !important; word-break: break-all; }

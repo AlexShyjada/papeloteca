@@ -14,6 +14,10 @@ export const clientPatchSchema = z.object({
   notes: text(4000).optional(),
 });
 
+export const acceptInviteSchema = z.object({
+  password: z.string().min(8, "A senha precisa ter pelo menos 8 caracteres.").max(200, "Senha longa demais."),
+});
+
 export const loginSchema = z.object({ email, password: z.string().min(1, "Digite a senha.").max(200) });
 export const userCreateSchema = z.object({ name: text(80).min(1, "Digite o nome."), email, role });
 export const userUpdateSchema = z.object({ name: text(80).min(1, "Digite o nome.").optional(), role: role.optional() });

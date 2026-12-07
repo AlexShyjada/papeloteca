@@ -5,6 +5,7 @@ import { HttpError, isEmail, isUrl, now, parseBody, uuid } from "../http";
 import { type FormRow, getQuestions } from "../db";
 import { ipHash } from "../auth";
 import { publicSubmissionSchema } from "../schemas";
+import { briefingCopyEmail, sendEmail } from "../email";
 
 const UPLOADS_PER_IP_PER_HOUR = 60;
 const SUBMISSIONS_PER_IP_PER_HOUR = 10;
@@ -180,5 +181,9 @@ publicApi.post("/forms/:slug/submissions", async (c) => {
     ).bind(id, form.id, firstColumn, (minPos ?? 0) - 1, body.title, body.client_name, email, clientId, JSON.stringify(answers), hash, t, t),
     ...uploadIds.map((uid) => c.env.DB.prepare("UPDATE uploads SET submission_id = ? WHERE id = ?").bind(id, uid)),
   ]);
-  return c.json({ ok: true, message: form.success_message || "Briefing enviado com sucesso!" }, 201);
+  const message = form.success_message || "Briefing enviado com sucesso!";
+  // Cópia do briefing para o cliente, em segundo plano (não atrasa a resposta)
+  const mail = briefingCopyEmail(new URL(c.req.url).origin, { formTitle: form.title, clientName: body.client_name, orderTitle: body.title, message, answers, endImage: form.end_image, createdAt: t });
+  c.executionCtx.waitUntil(sendEmail(c.env, { to: email, toName: body.client_name, ...mail }));
+  return c.json({ ok: true, message }, 201);
 });
