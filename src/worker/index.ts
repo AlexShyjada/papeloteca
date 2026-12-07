@@ -5,8 +5,9 @@
 import { Hono } from "hono";
 import type { AppEnv, Env } from "./env";
 import { HttpError, now, parseBody } from "./http";
-import { authenticate, endSession, markTokenUsed, refreshSession, requireUser, setPassword, startSession, tokenUser, toUser, verifyPassword } from "./auth";
-import { acceptInviteSchema, changePasswordSchema, loginSchema } from "./schemas";
+import { authenticate, createUserToken, endSession, markTokenUsed, refreshSession, requireUser, setPassword, startSession, tokenUser, toUser, verifyPassword } from "./auth";
+import { acceptInviteSchema, changePasswordSchema, emailChangeSchema, loginSchema, profileSchema } from "./schemas";
+import { emailChangedNotice, emailChangeEmail, emailConfigured, passwordChangeEmail, sendEmail } from "./email";
 import { users } from "./routes/users";
 import { clients } from "./routes/clients";
 import { forms } from "./routes/forms";
@@ -62,20 +63,71 @@ app.post("/api/auth/password", requireUser, async (c) => {
   return c.json({ user: { ...me, must_change_password: false } });
 });
 // Convite / redefinição de senha por link (público: a pessoa ainda não tem senha)
+const LINK_GONE = "Este link expirou ou já foi usado. Peça um novo a quem te deu acesso.";
 app.get("/api/auth/invite/:token", async (c) => {
   const row = await tokenUser(c.env, c.req.param("token"));
-  if (!row) throw new HttpError(404, "Este link expirou ou já foi usado. Peça um novo a quem te deu acesso.");
+  if (!row || row.kind === "email") throw new HttpError(404, LINK_GONE);
   return c.json({ name: row.name, email: row.email, kind: row.kind });
 });
 app.post("/api/auth/invite/:token", async (c) => {
   const { password } = await parseBody(c, acceptInviteSchema);
   const row = await tokenUser(c.env, c.req.param("token"));
-  if (!row) throw new HttpError(404, "Este link expirou ou já foi usado. Peça um novo a quem te deu acesso.");
+  if (!row || row.kind === "email") throw new HttpError(404, LINK_GONE);
   await setPassword(c.env, row.id, password, false);
   await markTokenUsed(c.env, row.token_hash);
   await refreshSession(c, row.id);
   return c.json({ user: { ...toUser(row), must_change_password: false } });
 });
+// ---------- Perfil (o próprio usuário)
+app.patch("/api/auth/profile", requireUser, async (c) => {
+  const { name } = await parseBody(c, profileSchema);
+  const me = c.get("user");
+  await c.env.DB.prepare("UPDATE users SET name = ?, updated_at = ? WHERE id = ?").bind(name, now(), me.id).run();
+  return c.json({ user: { ...me, name } });
+});
+
+/** Troca de senha confirmada por e-mail: manda um link (1 hora) para criar a nova; a atual vale até lá. */
+app.post("/api/auth/password-link", requireUser, async (c) => {
+  const me = c.get("user");
+  const origin = new URL(c.req.url).origin;
+  const link = `${origin}/convite/${await createUserToken(c.env, me.id, "password")}`;
+  const emailed = await sendEmail(c.env, { to: me.email, toName: me.name, ...passwordChangeEmail(origin, me.name, link) });
+  // Sem envio de e-mail configurado (desenvolvimento), devolve o link para o teste não travar
+  return c.json({ emailed, link: emailConfigured(c.env) ? undefined : link });
+});
+
+/** Troca de e-mail: exige a senha e só vale depois de confirmar pelo link enviado ao endereço novo. */
+app.post("/api/auth/email", requireUser, async (c) => {
+  const { email, password } = await parseBody(c, emailChangeSchema);
+  const me = c.get("user");
+  const row = await c.env.DB.prepare("SELECT password_hash FROM users WHERE id = ?").bind(me.id).first<{ password_hash: string }>();
+  if (!row || !(await verifyPassword(password, row.password_hash))) {
+    await new Promise((r) => setTimeout(r, 600));
+    throw new HttpError(400, "Senha incorreta.");
+  }
+  if (email.toLowerCase() === me.email.toLowerCase()) throw new HttpError(400, "Esse já é o seu e-mail.");
+  if (await c.env.DB.prepare("SELECT 1 FROM users WHERE email = ?").bind(email).first()) throw new HttpError(409, "Já existe um usuário com esse e-mail.");
+  const origin = new URL(c.req.url).origin;
+  const link = `${origin}/confirmar-email/${await createUserToken(c.env, me.id, "email", email)}`;
+  const emailed = await sendEmail(c.env, { to: email, toName: me.name, ...emailChangeEmail(origin, me.name, email, link) });
+  return c.json({ emailed, link: emailConfigured(c.env) ? undefined : link });
+});
+
+/** Confirmação do novo e-mail (público: o link pode ser aberto em outro aparelho). */
+app.post("/api/auth/email/:token", async (c) => {
+  const row = await tokenUser(c.env, c.req.param("token"));
+  if (!row || row.kind !== "email" || !row.data) throw new HttpError(404, "Este link expirou ou já foi usado. Peça a troca de novo no seu perfil.");
+  const newEmail = row.data;
+  if (await c.env.DB.prepare("SELECT 1 FROM users WHERE email = ? AND id <> ?").bind(newEmail, row.id).first()) {
+    throw new HttpError(409, "Esse e-mail passou a ser usado por outra pessoa. Escolha outro no seu perfil.");
+  }
+  await c.env.DB.prepare("UPDATE users SET email = ?, updated_at = ? WHERE id = ?").bind(newEmail, now(), row.id).run();
+  await markTokenUsed(c.env, row.token_hash);
+  const origin = new URL(c.req.url).origin;
+  c.executionCtx.waitUntil(sendEmail(c.env, { to: row.email, toName: row.name, ...emailChangedNotice(origin, row.name, newEmail) }));
+  return c.json({ email: newEmail });
+});
+
 app.post("/api/auth/logout", (c) => {
   endSession(c);
   return c.json({ ok: true });

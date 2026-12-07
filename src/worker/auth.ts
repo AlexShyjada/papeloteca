@@ -163,18 +163,20 @@ export async function ipHash(c: Context<AppEnv>) {
   return (await sha256(`${ip}|${await sessionSecret(c.env)}`)).slice(0, 22);
 }
 
-// ---------- Links de convite e de redefinição de senha
-const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-export type TokenKind = "invite" | "reset";
+// ---------- Links de uso único: convite, reset pelo admin e confirmações do Perfil
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** invite/reset: 7 dias (a pessoa pode demorar a ver). Trocas pedidas pelo próprio usuário: 1 hora. */
+const TOKEN_TTL_MS: Record<TokenKind, number> = { invite: 7 * DAY_MS, reset: 7 * DAY_MS, password: DAY_MS / 24, email: DAY_MS / 24 };
+export type TokenKind = "invite" | "reset" | "password" | "email";
 
-/** Cria um link de uso único (7 dias) e invalida os anteriores do mesmo usuário. Devolve o token cru. */
-export async function createUserToken(env: Env, userId: string, kind: TokenKind) {
+/** Cria um link de uso único e invalida os anteriores do mesmo usuário. Devolve o token cru. */
+export async function createUserToken(env: Env, userId: string, kind: TokenKind, data: string | null = null) {
   const token = b64url(crypto.getRandomValues(new Uint8Array(24)).buffer);
   const t = now();
   await env.DB.batch([
     env.DB.prepare("DELETE FROM user_tokens WHERE user_id = ?").bind(userId),
-    env.DB.prepare("INSERT INTO user_tokens (token_hash, user_id, kind, expires_at, created_at) VALUES (?,?,?,?,?)")
-      .bind(await sha256(token), userId, kind, t + TOKEN_TTL_MS, t),
+    env.DB.prepare("INSERT INTO user_tokens (token_hash, user_id, kind, data, expires_at, created_at) VALUES (?,?,?,?,?,?)")
+      .bind(await sha256(token), userId, kind, data, t + TOKEN_TTL_MS[kind], t),
   ]);
   return token;
 }
@@ -182,9 +184,9 @@ export async function createUserToken(env: Env, userId: string, kind: TokenKind)
 /** Usuário dono de um link ainda válido (não usado e não vencido). */
 export async function tokenUser(env: Env, token: string) {
   return env.DB.prepare(
-    `SELECT u.*, t.kind, t.token_hash FROM user_tokens t JOIN users u ON u.id = t.user_id
+    `SELECT u.*, t.kind, t.data, t.token_hash FROM user_tokens t JOIN users u ON u.id = t.user_id
      WHERE t.token_hash = ? AND t.used_at IS NULL AND t.expires_at > ?`
-  ).bind(await sha256(token), now()).first<UserRow & { kind: TokenKind; token_hash: string }>();
+  ).bind(await sha256(token), now()).first<UserRow & { kind: TokenKind; data: string | null; token_hash: string }>();
 }
 
 export async function markTokenUsed(env: Env, tokenHash: string) {

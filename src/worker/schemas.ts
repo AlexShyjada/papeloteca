@@ -21,6 +21,8 @@ export const acceptInviteSchema = z.object({
 export const loginSchema = z.object({ email, password: z.string().min(1, "Digite a senha.").max(200) });
 export const userCreateSchema = z.object({ name: text(80).min(1, "Digite o nome."), email, role });
 export const userUpdateSchema = z.object({ name: text(80).min(1, "Digite o nome.").optional(), role: role.optional() });
+export const profileSchema = z.object({ name: text(80).min(1, "Digite o nome.") });
+export const emailChangeSchema = z.object({ email, password: z.string().min(1, "Digite a sua senha.").max(200) });
 export const changePasswordSchema = z.object({
   current: z.string().min(1, "Digite a senha atual."),
   next: z.string().min(8, "A nova senha precisa ter pelo menos 8 caracteres.").max(200, "Senha longa demais."),

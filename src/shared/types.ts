@@ -186,10 +186,13 @@ export interface InviteResult {
 }
 
 /** Dados públicos de um link de convite/redefinição válido. */
+/** Resposta dos pedidos do Perfil: o link só volta quando não há envio de e-mail configurado. */
+export interface LinkResult { emailed: boolean; link?: string }
+
 export interface InviteInfo {
   name: string;
   email: string;
-  kind: "invite" | "reset";
+  kind: "invite" | "reset" | "password";
 }
 
 // ---------- Clientes

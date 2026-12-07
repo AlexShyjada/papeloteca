@@ -103,11 +103,13 @@
     display: flex; align-items: center; gap: var(--s-3); width: 100%; min-height: 48px; padding: var(--s-2);
     border: 0; border-radius: var(--r-sm); background: none; color: var(--text); cursor: pointer; text-align: left;
   }
-  .profile:hover, .profile[aria-expanded="true"] { background: var(--surface-hover); }
+  .profile { text-decoration: none; }
+  .profile:hover { background: var(--surface-hover); }
+  .profileActive { background: color-mix(in srgb, var(--brand) 12%, transparent); }
   .profileText { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: var(--fs-sm); line-height: 1.25; }
   .profileText strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .profileText span { color: var(--text-secondary); font-size: var(--fs-xs); }
-  .avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--text); color: var(--surface); flex: none; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--m3-primary-container); color: var(--m3-on-primary-container); font-size: var(--fs-xs); font-weight: 800; flex: none; }
   .menu { min-width: 220px; border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-md); border: 1px solid var(--border); }
   .menuItem:hover, .menuItem:focus-visible { background: var(--surface-subtle); }
   .menuSep { background: var(--border); }

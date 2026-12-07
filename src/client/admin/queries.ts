@@ -1,5 +1,5 @@
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Column, ColumnColor, FormInput, FormSummary, FormWithQuestions, SubmissionDetail, SubmissionSummary, InviteResult, User, UserRole } from "../../shared/types";
+import type { Column, ColumnColor, FormInput, FormSummary, FormWithQuestions, SubmissionDetail, SubmissionSummary, InviteResult, LinkResult, User, UserRole } from "../../shared/types";
 import { api } from "../lib/api";
 
 export const qk = {
@@ -20,6 +20,18 @@ export function setSession(qc: ReturnType<typeof useQueryClient>, user: User | n
 
 /** Usuário logado (o AuthGate garante que existe dentro do painel). */
 export const useMe = () => useQuery<User | null>({ queryKey: qk.me, queryFn: skipToken }).data!;
+
+// ---------- Perfil (o próprio usuário)
+export function useUpdateProfile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) => api<{ user: User }>("/api/auth/profile", { method: "PATCH", body: { name } }),
+    onSuccess: ({ user }) => { qc.setQueryData(qk.me, user); qc.invalidateQueries({ queryKey: qk.users }); },
+  });
+}
+export const usePasswordLink = () => useMutation({ mutationFn: () => api<LinkResult>("/api/auth/password-link", { method: "POST" }) });
+export const useEmailChange = () =>
+  useMutation({ mutationFn: (body: { email: string; password: string }) => api<LinkResult>("/api/auth/email", { method: "POST", body }) });
 
 // ---------- Usuários (só admin)
 export const useUsers = () => useQuery({ queryKey: qk.users, queryFn: () => api<User[]>("/api/users") });

@@ -1,7 +1,7 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import type { InviteInfo, User } from "../../shared/types";
 import { api, errorMessage } from "../lib/api";
-import { Button } from "../ui/Button";
+import { Button, buttonClass } from "../ui/Button";
 import { FloatingInput } from "../ui/Field";
 import { Logo } from "../ui/Logo";
 import s from "./LoginPage.module.css";
@@ -180,7 +180,7 @@ export function AcceptInvitePage({ token, onDone }: { token: string; onDone: (us
   return (
     <AuthLayout>
       <h1>{info.kind === "invite" ? `Boas-vindas, ${first}!` : `Nova senha, ${first}`}</h1>
-      <p className={s.sub}>{info.kind === "invite" ? "Crie sua senha para entrar." : "Crie uma senha nova para voltar a entrar."}</p>
+      <p className={s.sub}>{info.kind === "invite" ? "Crie sua senha para entrar." : info.kind === "password" ? "Escolha a sua nova senha." : "Crie uma senha nova para voltar a entrar."}</p>
       <form className="stack" onSubmit={submit} noValidate>
         <input type="email" autoComplete="username" value={info.email} readOnly hidden />
         <FloatingInput id="email-ro" label="E-mail" value={info.email} readOnly disabled />
@@ -188,8 +188,27 @@ export function AcceptInvitePage({ token, onDone }: { token: string; onDone: (us
           value={next} error={errors.next} onChange={(e) => { setNext(e.target.value); setErrors({}); }} />
         <FloatingInput id="confirm" type="password" label="Confirmar senha" autoComplete="new-password"
           value={confirm} error={errors.confirm ?? errors.form} onChange={(e) => { setConfirm(e.target.value); setErrors({}); }} />
-        <Button type="submit" block loading={loading} className={s.submit}>Criar senha e entrar</Button>
+        <Button type="submit" block loading={loading} className={s.submit}>{info.kind === "password" ? "Salvar nova senha" : "Criar senha e entrar"}</Button>
       </form>
+    </AuthLayout>
+  );
+}
+
+/** Confirmação do novo e-mail (link enviado ao endereço novo). Funciona com ou sem sessão. */
+export function ConfirmEmailPage({ token }: { token: string }) {
+  const [state, setState] = useState<{ email?: string; error?: string } | null>(null);
+  useEffect(() => {
+    api<{ email: string }>(`/api/auth/email/${encodeURIComponent(token)}`, { method: "POST" })
+      .then((r) => setState({ email: r.email }))
+      .catch((e) => setState({ error: errorMessage(e) }));
+  }, [token]);
+
+  if (!state) return <AuthLayout><p className={s.sub}>Confirmando…</p></AuthLayout>;
+  return (
+    <AuthLayout>
+      <h1>{state.email ? "E-mail confirmado" : "Link indisponível"}</h1>
+      <p className={s.sub}>{state.email ? <>A partir de agora você entra com <strong>{state.email}</strong>.</> : state.error}</p>
+      <a className={buttonClass({ block: true })} href={state.email ? "/perfil" : "/"}>Ir para o painel</a>
     </AuthLayout>
   );
 }

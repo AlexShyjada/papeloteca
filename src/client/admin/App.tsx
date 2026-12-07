@@ -8,7 +8,8 @@ import { ConfirmProvider } from "../ui/Confirm";
 import { ErrorState } from "../ui/Feedback";
 import { Spinner } from "../ui/Button";
 import { qk, setSession, useMe } from "./queries";
-import { AcceptInvitePage, ForcePasswordPage, LoginPage } from "./LoginPage";
+import { AcceptInvitePage, ConfirmEmailPage, ForcePasswordPage, LoginPage } from "./LoginPage";
+import { ProfilePage } from "./ProfilePage";
 import { UsersPage } from "./users/UsersPage";
 import { ClientsPage } from "./clients/ClientsPage";
 import { Shell } from "./Shell";
@@ -47,6 +48,8 @@ function AuthGate() {
   // Link de convite/redefinição: tela pública, antes de qualquer verificação de sessão
   const invite = location.pathname.match(/^\/convite\/([\w-]+)/);
   if (invite) return <AcceptInvitePage token={invite[1]} onDone={(user) => setSession(qc, user)} />;
+  const confirmEmail = location.pathname.match(/^\/confirmar-email\/([\w-]+)/);
+  if (confirmEmail) return <ConfirmEmailPage token={confirmEmail[1]} />;
 
   if (me.isPending) return <div style={{ display: "grid", placeItems: "center", minHeight: "100dvh" }}><Spinner label="Carregando" /></div>;
   if (me.isError) return <ErrorState error={me.error} onRetry={() => me.refetch()} />;
@@ -86,6 +89,7 @@ const router = createBrowserRouter([
           { path: "forms/:id", element: <FormEditorRoute />, handle: { title: "Editar formulário", back: "/forms" } },
           { path: "columns", element: <Navigate to="/" replace /> }, // etapas agora são editadas no próprio quadro
           { path: "clients", element: <ClientsPage />, handle: { title: "Pedidos" } },
+          { path: "perfil", element: <ProfilePage />, handle: { title: "Perfil" } },
           { path: "users", element: <AdminOnly><UsersPage /></AdminOnly>, handle: { title: "Usuários" } },
           { path: "*", element: <Navigate to="/" replace /> },
         ],

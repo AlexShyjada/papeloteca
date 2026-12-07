@@ -141,3 +141,41 @@ export function briefingCopyEmail(origin: string, p: { formTitle: string; client
   const text = `Recebemos seu briefing, ${p.clientName}!\n\n${p.message}\n\nPedido: ${p.orderTitle}\n${p.formTitle} · ${date}\n\n${p.answers.map((a, i) => `${i + 1}. ${a.label}\n${answerText(a)}`).join("\n\n")}\n\nQuer ajustar algo? Responda este e-mail.\nPapeloteca`;
   return { subject, html, text };
 }
+
+// ---------- Perfil: confirmações pedidas pelo próprio usuário
+const small = (html: string) => `<p style="margin:20px 0 0;font-size:13px;line-height:1.6;color:${C.muted}">${html}</p>`;
+const firstName = (name: string) => esc(name.trim().split(/\s+/)[0] ?? "");
+
+/** Link para criar uma nova senha (a atual continua valendo até a troca). */
+export function passwordChangeEmail(origin: string, name: string, link: string) {
+  const subject = "Troca de senha da Papeloteca";
+  const body = `${h1(`Nova senha, ${firstName(name)}`)}
+<p style="margin:0">Recebemos um pedido para trocar a sua senha. Toque no botão para criar a nova.</p>
+${button(link, "Criar nova senha")}
+${small(`O link vale por 1 hora. Botão não abriu? <a href="${link}" style="color:${C.strong};font-weight:700">Use este link</a>.`)}`;
+  const html = layout({ origin, title: subject, body, preheader: "Crie sua nova senha. O link vale por 1 hora.", footnote: "Não foi você? Ignore: sua senha continua a mesma." });
+  const text = `Olá, ${name}!\n\nPara trocar a sua senha da Papeloteca, abra este link (vale por 1 hora):\n${link}\n\nNão foi você? Ignore este e-mail.\nPapeloteca`;
+  return { subject, html, text };
+}
+
+/** Confirmação do novo e-mail de acesso (enviada para o endereço novo). */
+export function emailChangeEmail(origin: string, name: string, newEmail: string, link: string) {
+  const subject = "Confirme seu novo e-mail na Papeloteca";
+  const body = `${h1(`Confirme seu e-mail, ${firstName(name)}`)}
+<p style="margin:0">Depois de confirmar, você entra no painel com <strong style="white-space:nowrap">${esc(newEmail)}</strong>.</p>
+${button(link, "Confirmar e-mail")}
+${small(`O link vale por 1 hora. Botão não abriu? <a href="${link}" style="color:${C.strong};font-weight:700">Use este link</a>.`)}`;
+  const html = layout({ origin, title: subject, body, preheader: "Confirme o novo e-mail de acesso ao painel.", footnote: "Não pediu essa troca? É só ignorar." });
+  const text = `Olá, ${name}!\n\nConfirme ${newEmail} como seu novo e-mail de acesso à Papeloteca (vale por 1 hora):\n${link}\n\nNão pediu essa troca? Ignore este e-mail.\nPapeloteca`;
+  return { subject, html, text };
+}
+
+/** Aviso para o endereço antigo depois que o e-mail de acesso foi trocado. */
+export function emailChangedNotice(origin: string, name: string, newEmail: string) {
+  const subject = "Seu e-mail de acesso foi alterado";
+  const body = `${h1(`E-mail alterado, ${firstName(name)}`)}
+<p style="margin:0">A partir de agora você entra no painel da Papeloteca com <strong style="white-space:nowrap">${esc(newEmail)}</strong>.</p>`;
+  const html = layout({ origin, title: subject, body, preheader: `Novo e-mail de acesso: ${newEmail}`, footnote: "Não foi você? Fale com quem administra o painel." });
+  const text = `Olá, ${name}!\n\nSeu e-mail de acesso à Papeloteca agora é ${newEmail}.\nNão foi você? Fale com quem administra o painel.\nPapeloteca`;
+  return { subject, html, text };
+}

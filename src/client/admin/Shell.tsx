@@ -1,16 +1,13 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, Outlet, useLocation, useMatches } from "react-router";
-import { useQueryClient } from "@tanstack/react-query";
-import { api } from "../lib/api";
-import { isIOS, isStandalone, useInstallPrompt, useOnline } from "../lib/pwa";
+import { isIOS, useOnline } from "../lib/pwa";
 import { Icon, type IconName } from "../ui/Icon";
 import { Button, IconButton, iconButtonClass, useTopbarSlot } from "../ui/Button";
 import { ShareSheet } from "./board/ShareSheet";
 import { Logo } from "../ui/Logo";
 import { Sheet } from "../ui/Sheet";
-import { ChangePasswordSheet } from "./ChangePasswordSheet";
-import { setSession, useMe } from "./queries";
+import { useMe } from "./queries";
 import { USER_ROLE_LABELS } from "../../shared/types";
 import s from "./Shell.module.css";
 
@@ -78,7 +75,14 @@ export function Shell() {
           })}
         </nav>
         <div className={s.sideFoot}>
-          <AccountMenu variant="sidebar" />
+          <Link to="/perfil" className={[s.profile, location.pathname.startsWith("/perfil") && s.profileActive].filter(Boolean).join(" ")}
+            aria-current={location.pathname.startsWith("/perfil") ? "page" : undefined}>
+            <span className={s.avatar} aria-hidden="true">{initials(me.name)}</span>
+            <span className={s.profileText}>
+              <strong>{me.name}</strong>
+              <span>{USER_ROLE_LABELS[me.role]}</span>
+            </span>
+          </Link>
         </div>
       </aside>
 
@@ -97,7 +101,15 @@ export function Shell() {
             </Link>
           );
         })}
-        <AccountMenu variant="navbar" />
+        {(() => {
+          const on = location.pathname.startsWith("/perfil");
+          return (
+            <Link to="/perfil" aria-current={on ? "page" : undefined} className={[s.navItem, on && s.active].filter(Boolean).join(" ")}>
+              <span className={s.indicator}><Icon name="user" size={24} /></span>
+              <span>Perfil</span>
+            </Link>
+          );
+        })()}
       </nav>
 
       {!online && <div className={s.offline} role="status">Você está offline</div>}
@@ -105,89 +117,9 @@ export function Shell() {
   );
 }
 
-function AccountMenu({ variant }: { variant: "navbar" | "sidebar" }) {
-  const [open, setOpen] = useState(false);
-  const [installHelp, setInstallHelp] = useState(false);
-  const [changingPassword, setChangingPassword] = useState(false);
-  const wrap = useRef<HTMLDivElement>(null);
-  const install = useInstallPrompt();
-  const qc = useQueryClient();
+export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 
-  useEffect(() => {
-    if (!open) return;
-    const onDoc = (e: MouseEvent) => !wrap.current?.contains(e.target as Node) && setOpen(false);
-    document.addEventListener("click", onDoc);
-    wrap.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
-    return () => document.removeEventListener("click", onDoc);
-  }, [open]);
-
-  const onMenuKey = (e: React.KeyboardEvent) => {
-    const items = [...(wrap.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
-    const i = items.indexOf(document.activeElement as HTMLElement);
-    if (e.key === "Escape") { setOpen(false); wrap.current?.querySelector<HTMLElement>("[aria-haspopup]")?.focus(); }
-    if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length]?.focus(); }
-    if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length]?.focus(); }
-  };
-
-  const me = useMe();
-
-  async function logout() {
-    await api("/api/auth/logout", { method: "POST" }).catch(() => {});
-    setSession(qc, null);
-  }
-
-  const toggle = () => setOpen((o) => !o);
-
-  return (
-    <div className={[s.menuWrap, variant === "sidebar" ? s.menuWrapSide : s.menuWrapNav].join(" ")} ref={wrap}>
-      {variant === "navbar" ? (
-        <button type="button" className={[s.navItem, open && s.active].filter(Boolean).join(" ")} aria-haspopup="menu" aria-expanded={open} onClick={(e) => { e.stopPropagation(); toggle(); }}>
-          <span className={s.indicator}><Icon name="user" size={24} /></span>
-          <span>Conta</span>
-        </button>
-      ) : (
-        <button className={s.profile} type="button" aria-haspopup="menu" aria-expanded={open} onClick={(e) => { e.stopPropagation(); toggle(); }}>
-          <span className={s.avatar}><Icon name="user" size={16} /></span>
-          <span className={s.profileText}>
-            <strong>{me.name}</strong>
-            <span>{USER_ROLE_LABELS[me.role]}</span>
-          </span>
-          <Icon name="up" size={16} />
-        </button>
-      )}
-      {open && (
-        <div className={s.menu} role="menu" onKeyDown={onMenuKey}>
-          <div className={s.menuHead}>
-            <strong>{me.name}</strong>
-            <span>{me.email}</span>
-          </div>
-          <hr className={s.menuSep} />
-          <MenuItem icon="lock" onClick={() => { setOpen(false); setChangingPassword(true); }}>Alterar senha</MenuItem>
-          {!isStandalone() && (
-            <MenuItem icon="download" onClick={async () => { setOpen(false); if (install) await install(); else setInstallHelp(true); }}>
-              Instalar app
-            </MenuItem>
-          )}
-          <hr className={s.menuSep} />
-          <MenuItem icon="logout" onClick={logout}>Sair</MenuItem>
-        </div>
-      )}
-      {installHelp && <InstallHelp onClose={() => setInstallHelp(false)} />}
-      {changingPassword && <ChangePasswordSheet onClose={() => setChangingPassword(false)} />}
-    </div>
-  );
-}
-
-function MenuItem({ icon, onClick, children }: { icon: IconName; onClick: () => void; children: ReactNode }) {
-  return (
-    <button type="button" role="menuitem" className={s.menuItem} onClick={onClick}>
-      <Icon name={icon} />
-      {children}
-    </button>
-  );
-}
-
-function InstallHelp({ onClose }: { onClose: () => void }) {
+export function InstallHelp({ onClose }: { onClose: () => void }) {
   return (
     <Sheet variant="sheet" title="Instalar o app" onClose={onClose}>
       {isIOS() ? (

@@ -26,7 +26,7 @@ users.get("/", async (c) => {
 });
 
 /** Gera o link (7 dias), manda por e-mail se o Brevo estiver configurado e devolve o link para copiar. */
-async function issueLink(c: Context<AppEnv>, row: Row, kind: TokenKind): Promise<InviteResult> {
+async function issueLink(c: Context<AppEnv>, row: Row, kind: Extract<TokenKind, "invite" | "reset">): Promise<InviteResult> {
   const token = await createUserToken(c.env, row.id, kind);
   const origin = new URL(c.req.url).origin;
   const link = `${origin}/convite/${token}`;
