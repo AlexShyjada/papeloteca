@@ -45,9 +45,9 @@ const washi = (a = C.pink, b = C.pinkSoft, h = 8) =>
     `<td height="${h}" style="height:${h}px;line-height:${h}px;font-size:0;background:${i % 2 ? b : a}">&nbsp;</td>`).join("")}</tr></table>`;
 
 const button = (href: string, label: string) =>
-  `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 8px"><tr>
+  `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0"><tr>
 <td align="center" bgcolor="${C.strong}" style="border-radius:999px;background:${C.strong};box-shadow:0 4px 0 ${C.plum}">
-<a href="${href}" target="_blank" style="display:inline-block;padding:16px 34px;font-family:${FONT};font-size:16px;font-weight:800;color:#ffffff;text-decoration:none;border-radius:999px;letter-spacing:.2px">${esc(label)} &rarr;</a>
+<a href="${href}" target="_blank" style="display:inline-block;padding:14px 28px;font-family:${FONT};font-size:16px;font-weight:800;color:#ffffff;text-decoration:none;border-radius:999px;white-space:nowrap">${esc(label)}</a>
 </td></tr></table>`;
 
 function layout(o: { origin: string; title: string; preheader: string; hero?: string; heroAlt?: string; heroSquare?: boolean; body: string; footnote?: string }) {
@@ -66,47 +66,37 @@ function layout(o: { origin: string; title: string; preheader: string; hero?: st
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:22px;overflow:hidden;border:1px solid ${C.line}">
 <tr><td>${washi()}</td></tr>
 <tr><td class="px" style="padding:24px 36px 18px">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-    <td valign="middle"><img src="${o.origin}/brand/logo-email.png" alt="Papeloteca" height="44" style="display:block;height:44px;width:auto;border:0"></td>
-    <td valign="middle" align="right"><span style="display:inline-block;padding:5px 12px;border-radius:999px;background:${C.blush};color:${C.wine};font-family:${FONT};font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase">&#9986; papelaria criativa</span></td>
-  </tr></table>
+  <img src="${o.origin}/brand/logo-email.png" alt="Papeloteca" height="40" style="display:block;height:40px;width:auto;border:0">
 </td></tr>
 ${hero}
 <tr><td class="px" style="padding:28px 36px 34px;font-family:${FONT};font-size:16px;line-height:1.6;color:${C.text}">${o.body}</td></tr>
 <tr><td bgcolor="${C.paper}" style="background:${C.paper};border-top:1px dashed ${C.blush};padding:22px 36px;font-family:${FONT};font-size:12px;line-height:1.6;color:${C.muted}" class="px">
-  <strong style="color:${C.wine}">Papeloteca</strong> &middot; feito à mão, com carinho <span style="color:${C.pink}">&#9829;</span><br>${o.footnote ?? ""}
+  <span style="white-space:nowrap"><strong style="color:${C.wine}">Papeloteca</strong>&nbsp;<span style="color:${C.pink}">&#9829;</span></span>${o.footnote ? `<br>${o.footnote}` : ""}
 </td></tr>
 <tr><td>${washi(C.purple, "#c9a3dc", 6)}</td></tr>
 </table>
 </td></tr></table></body></html>`;
 }
 
+/** Coração colado à última palavra (&nbsp;) para nunca cair sozinho na linha de baixo. */
+const HEART = `&nbsp;<span style="color:${C.pink}">&#9829;</span>`;
 const h1 = (t: string) => `<h1 class="h1" style="margin:0 0 14px;font-family:${FONT};font-size:30px;line-height:1.2;font-weight:800;color:${C.plum};letter-spacing:-.4px">${t}</h1>`;
 
 export function inviteEmail(origin: string, name: string, link: string, kind: "invite" | "reset") {
   const first = esc(name.trim().split(/\s+/)[0] ?? "");
   const isInvite = kind === "invite";
   const subject = isInvite ? `${name.trim().split(/\s+/)[0]}, seu acesso à Papeloteca chegou ♥` : "Crie sua nova senha da Papeloteca";
-  const body = `${h1(isInvite ? `Boas-vindas, ${first}! <span style="color:${C.pink}">&#9829;</span>` : `Bora criar uma senha nova, ${first}?`)}
-<p style="margin:0 0 12px">${isInvite
-    ? "Que alegria ter você com a gente! Seu acesso ao painel da <strong>Papeloteca</strong> está pronto. Falta só um passo: criar a sua senha."
-    : "Um administrador redefiniu o seu acesso ao painel da <strong>Papeloteca</strong>. Por segurança, a senha antiga não vale mais: é só criar uma nova."}</p>
+  const body = `${h1(isInvite ? `Boas-vindas, ${first}!${HEART}` : `Nova senha, ${first}`)}
+<p style="margin:0">${isInvite ? "Seu acesso ao painel da Papeloteca está pronto. Crie sua senha para entrar." : "Seu acesso foi redefinido. Crie uma nova senha para entrar."}</p>
 ${button(link, isInvite ? "Criar minha senha" : "Criar nova senha")}
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 0;width:100%"><tr>
-<td style="padding:14px 16px;border-radius:14px;background:${C.paper};border:1px solid ${C.line};font-family:${FONT};font-size:13px;line-height:1.6;color:${C.muted}">
-<strong style="color:${C.wine}">Como funciona</strong><br>
-1. Toque no botão e escolha uma senha (mínimo de 8 caracteres).<br>
-2. Pronto: você já entra no painel.<br>
-O link vale por <strong>7 dias</strong> e só pode ser usado uma vez.
-</td></tr></table>
-<p style="margin:18px 0 0;font-size:12px;line-height:1.6;color:${C.muted}">Se o botão não abrir, copie e cole este endereço no navegador:<br><a href="${link}" style="color:${C.strong};word-break:break-all">${esc(link)}</a></p>`;
+<p style="margin:20px 0 0;font-size:13px;line-height:1.6;color:${C.muted}">O link vale por 7 dias. Botão não abriu? <a href="${link}" style="color:${C.strong};font-weight:700">Use este link</a>.</p>`;
   const html = layout({
     origin, title: subject, body,
     preheader: isInvite ? "Crie sua senha e entre no painel da Papeloteca." : "Crie uma nova senha para voltar a entrar.",
     hero: isInvite ? `${origin}/brand/email/banner-convite.jpg` : undefined, heroAlt: "Materiais de papelaria em tons de rosa",
-    footnote: "Você recebeu este e-mail porque alguém da equipe Papeloteca criou um acesso para você. Se não esperava por ele, é só ignorar.",
+    footnote: "Não esperava este e-mail? É só ignorar.",
   });
-  const text = `${isInvite ? `Boas-vindas, ${name}!` : `Olá, ${name}!`}\n\n${isInvite ? "Seu acesso ao painel da Papeloteca está pronto." : "Seu acesso foi redefinido."} Crie sua senha neste link (vale por 7 dias):\n${link}\n\nPapeloteca · feito à mão, com carinho`;
+  const text = `${isInvite ? `Boas-vindas, ${name}!` : `Olá, ${name}!`}\n\n${isInvite ? "Seu acesso ao painel da Papeloteca está pronto." : "Seu acesso foi redefinido."} Crie sua senha neste link (vale por 7 dias):\n${link}\n\nPapeloteca`;
   return { subject, html, text };
 }
 
@@ -133,24 +123,21 @@ export function briefingCopyEmail(origin: string, p: { formTitle: string; client
 <td valign="top" style="font-family:${FONT}"><div style="font-size:14px;font-weight:800;color:${C.wine};line-height:1.4">${esc(a.label)}</div>
 <div style="margin-top:6px;font-size:15px;line-height:1.6;color:${C.text}">${answerHtml(a)}</div></td>
 </tr></table></td></tr>`).join("");
-  const body = `${h1(`Recebemos seu briefing, ${first}! <span style="color:${C.pink}">&#9829;</span>`)}
-<p style="margin:0 0 6px">${esc(p.message || "Recebemos seu briefing e logo entraremos em contato.")}</p>
-<p style="margin:0 0 24px;color:${C.muted};font-size:14px">Guardamos tudo com carinho. Aqui vai uma cópia do que você enviou, para consultar quando quiser.</p>
+  const body = `${h1(`Recebemos seu briefing, ${first}!${HEART}`)}
+<p style="margin:0 0 24px">${esc(p.message || "Logo entraremos em contato.")}</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-radius:18px;background:${C.paper};border:1px solid ${C.line}">
 <tr><td style="padding:20px 22px 6px;font-family:${FONT}">
-  <span style="display:inline-block;padding:4px 10px;border-radius:6px;background:${C.purple};color:#fff;font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase">Resumo do pedido</span>
-  <div style="margin-top:12px;font-size:20px;font-weight:800;color:${C.plum};line-height:1.3">${esc(p.orderTitle)}</div>
+  <div style="font-size:20px;font-weight:800;color:${C.plum};line-height:1.3">${esc(p.orderTitle)}</div>
   <div style="margin-top:4px;font-size:13px;color:${C.muted}">${esc(p.formTitle)} &middot; enviado em ${date}</div>
 </td></tr>
 <tr><td style="padding:6px 22px 8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table></td></tr>
 </table>
-<p style="margin:24px 0 0;font-size:14px;color:${C.muted}">Quer ajustar alguma coisa? É só <strong style="color:${C.wine}">responder este e-mail</strong>. &#9986;</p>`;
+<p style="margin:20px 0 0;font-size:14px;color:${C.muted}">Quer ajustar algo? Responda este e-mail.</p>`;
   const html = layout({
     origin, title: subject, body, heroSquare: true,
     hero: `${origin}/brand/email/fim-${p.endImage}.jpg`, heroAlt: "",
     preheader: `Cópia do seu briefing "${p.orderTitle}". Logo a gente fala com você!`,
-    footnote: "Você recebeu este e-mail porque preencheu um briefing da Papeloteca.",
   });
-  const text = `Recebemos seu briefing, ${p.clientName}!\n\n${p.message}\n\nPedido: ${p.orderTitle}\n${p.formTitle} · ${date}\n\n${p.answers.map((a, i) => `${i + 1}. ${a.label}\n${answerText(a)}`).join("\n\n")}\n\nQuer ajustar algo? É só responder este e-mail.\nPapeloteca · feito à mão, com carinho`;
+  const text = `Recebemos seu briefing, ${p.clientName}!\n\n${p.message}\n\nPedido: ${p.orderTitle}\n${p.formTitle} · ${date}\n\n${p.answers.map((a, i) => `${i + 1}. ${a.label}\n${answerText(a)}`).join("\n\n")}\n\nQuer ajustar algo? Responda este e-mail.\nPapeloteca`;
   return { subject, html, text };
 }
