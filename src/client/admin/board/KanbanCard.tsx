@@ -7,19 +7,25 @@ import { colorVar } from "../../ui/Chip";
 import { Icon } from "../../ui/Icon";
 import s from "./Board.module.css";
 
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
+
 type ViewProps = HTMLAttributes<HTMLDivElement> & { sub: SubmissionSummary; color: ColumnColor; overlay?: boolean };
 
 export const CardView = forwardRef<HTMLDivElement, ViewProps>(function CardView({ sub, color, overlay, className, ...rest }, ref) {
   return (
     <div ref={ref} className={[s.card, overlay && s.overlay, className].filter(Boolean).join(" ")} style={colorVar(color)} {...rest}>
-      <span className={s.bar} aria-hidden="true" />
-      <div className={s.cardForm}>{sub.form_title}</div>
       <div className={s.cardTitle}>{sub.title}</div>
-      <div className={s.cardClient}>{sub.client_name}</div>
+      <div className={s.cardClient}>
+        <span className={s.initials} aria-hidden="true">{initials(sub.client_name)}</span>
+        <span className={s.clientName}>{sub.client_name}</span>
+      </div>
       <div className={s.meta}>
-        <span title={fmtDateTime(sub.created_at)}><Icon name="calendar" size={14} />{relTime(sub.created_at)}</span>
-        {sub.image_count > 0 && <span><Icon name="image" size={14} />{sub.image_count}<span className="sr-only"> imagens</span></span>}
-        {sub.notes && <span><Icon name="edit" size={14} />Nota</span>}
+        <span className={s.formTag}>{sub.form_title}</span>
+        <span className={s.metaRight}>
+          {sub.notes && <span title="Tem nota interna"><Icon name="edit" size={14} /><span className="sr-only">Tem nota</span></span>}
+          {sub.image_count > 0 && <span><Icon name="image" size={14} />{sub.image_count}<span className="sr-only"> imagens</span></span>}
+          <span title={`Recebido em ${fmtDateTime(sub.created_at)}`}>{relTime(sub.created_at)}</span>
+        </span>
       </div>
     </div>
   );

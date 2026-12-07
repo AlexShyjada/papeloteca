@@ -109,7 +109,7 @@
 
   .navbar { display: none; }
   .main { --gutter: var(--s-6); min-width: 0; padding: var(--s-6) var(--gutter) var(--s-7); }
-  .mainFlush { padding-left: 0; padding-right: 0; }
+  .mainFlush { padding: var(--s-5) 0 0; }
   .offline { top: auto; bottom: var(--s-5); left: var(--s-5); transform: none; background: var(--text); color: var(--surface); }
 
   .pageHead { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }

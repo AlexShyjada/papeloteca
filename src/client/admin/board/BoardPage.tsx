@@ -78,12 +78,12 @@ export function BoardPage() {
   }
 
   return (
-    <>
+    <div className={s.page}>
       <div className={s.head}>
         <h1>Quadro</h1>
         <span className={s.headCount}>{submissions.data.length} {submissions.data.length === 1 ? "pedido" : "pedidos"}</span>
         <span className="spacer" />
-        <Button className={s.headAction} icon="share" onClick={() => setSharing(true)}>Enviar formulário</Button>
+        <Button className={s.headAction} size="sm" icon="share" onClick={() => setSharing(true)}>Enviar formulário</Button>
       </div>
       <div className={s.toolbar}>
         <form className={s.search} role="search" onSubmit={(e) => e.preventDefault()}>
@@ -118,6 +118,6 @@ export function BoardPage() {
       <Fab icon="share" onClick={() => setSharing(true)}>Enviar formulário</Fab>
       {sharing && <ShareSheet onClose={() => setSharing(false)} />}
       {openId && <SubmissionSheet id={openId} columns={columns.data} onClose={close} onMove={moveCard} />}
-    </>
+    </div>
   );
 }

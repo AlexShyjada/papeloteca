@@ -228,7 +228,7 @@ function BoardColumn({ column, ids, total, filtering, byId, onOpen }: {
       </header>
       <SortableContext id={column.id} items={ids} strategy={verticalListSortingStrategy}>
         <ul ref={setNodeRef} className={s.list} data-over={isOver} role="list">
-          {ids.length === 0 && <li className={s.empty}>{filtering ? "Nenhum resultado" : "Sem pedidos"}</li>}
+          {ids.length === 0 && <li className={s.empty}>{filtering ? "Nenhum resultado nesta etapa" : "Nenhum pedido nesta etapa"}</li>}
           {ids.map((id) => {
             const sub = byId.get(id);
             return sub ? <SortableCard key={id} sub={sub} color={column.color} columnName={column.name} onOpen={onOpen} /> : null;
