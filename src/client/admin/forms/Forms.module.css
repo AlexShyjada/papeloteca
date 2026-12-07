@@ -5,11 +5,13 @@
 .listTools { margin-bottom: var(--s-3); }
 .search {
   display: flex; align-items: center; gap: var(--s-2); height: 48px; padding: 0 var(--s-4);
-  border-radius: var(--r-pill); background: var(--m3-surface-container-high); color: var(--text-secondary);
+  border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--border); color: var(--text-secondary);
+  transition: border-color var(--dur), box-shadow var(--dur);
 }
 .search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); font-size: var(--fs-md); }
 .search input:focus { outline: none; }
-.search:focus-within { box-shadow: 0 0 0 2px var(--m3-primary); }
+.search:hover { border-color: var(--border-strong); }
+.search:focus-within { border-color: var(--brand-strong); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent); color: var(--brand-text); }
 
 /* Celular: lista M3 de duas linhas */
 .table { margin: 0 calc(-1 * var(--s-4)); }
@@ -31,7 +33,6 @@
 @media (min-width: 744px) {
   .search { height: 36px; max-width: 280px; border-radius: var(--r-sm); background: var(--surface); border: 1px solid var(--border); padding: 0 var(--s-3); }
   .search input { font-size: var(--fs-sm); }
-  .search:focus-within { box-shadow: none; border-color: var(--text); }
 
   .table { margin: 0; border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; background: var(--surface); }
   .tableHead, .row { display: grid; grid-template-columns: minmax(0, 1fr) 96px 88px 72px 104px 96px; align-items: center; gap: var(--s-3); padding: 0 var(--s-3) 0 0; }

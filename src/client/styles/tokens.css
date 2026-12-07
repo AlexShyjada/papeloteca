@@ -16,6 +16,7 @@
      Texto branco sobre a marca e texto da marca sobre branco usam --brand-strong (5,76:1, AA). */
   --brand: #fd0256;
   --brand-strong: #cb014b;
+  --brand-text: #cb014b; /* texto/ícone na cor da marca sobre a superfície (AA nos dois temas) */
   --brand-gradient: linear-gradient(to right, #fe3477 0%, #fd0256 50%, #cb014b 100%);
   --brand-soft: #fff0f6;
   --brand-accent: #903cb4; /* roxo do coração */
@@ -106,6 +107,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --brand-soft: #33101d;
+    --brand-text: #ff6b98;
     --text: #f7f7f7;
     --text-secondary: #b0b0b0;
     --text-disabled: #6a6a6a;

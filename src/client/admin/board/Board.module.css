@@ -7,15 +7,17 @@
 /* ---------- Barra de busca e filtros ---------- */
 .toolbar { display: flex; flex-direction: column; gap: var(--s-3); padding: 0 var(--s-4); margin-bottom: var(--s-3); }
 
-/* Celular: search bar M3 (56dp, pílula, superfície container-high, sem sombra) */
+/* Busca: superfície neutra com contorno; foco na cor da marca (mesmo comportamento dos campos) */
 .search {
   display: flex; align-items: center; gap: var(--s-3);
-  height: 56px; padding: 0 var(--s-4); border-radius: var(--r-pill);
-  background: var(--m3-surface-container-high); color: var(--text-secondary);
+  height: 48px; padding: 0 var(--s-4); border-radius: var(--r-md);
+  background: var(--surface); border: 1px solid var(--border); color: var(--text-secondary);
+  transition: border-color var(--dur), box-shadow var(--dur);
 }
+.search:hover { border-color: var(--border-strong); }
 .search input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; font-size: var(--fs-md); color: var(--text); }
 .search input:focus { outline: none; }
-.search:focus-within { box-shadow: 0 0 0 2px var(--m3-primary); }
+.search:focus-within { border-color: var(--brand-strong); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent); color: var(--brand-text); }
 .searchGo { display: none; }
 .filters { position: relative; display: flex; gap: var(--s-2); overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
 
@@ -149,7 +151,6 @@
   }
   .search > svg { width: 18px; height: 18px; flex: none; }
   .search input { font-size: var(--fs-sm); }
-  .search:focus-within { box-shadow: none; border-color: var(--text); outline: 1px solid var(--text); }
   .board {
     flex: 1; min-height: 0; align-items: stretch; scroll-snap-type: none;
     gap: var(--s-3); padding: 0 var(--gutter) var(--s-3); scroll-padding: 0 var(--gutter);
