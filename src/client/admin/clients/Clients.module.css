@@ -17,10 +17,21 @@
 .statAway strong { color: #b45309; }
 
 /* Busca e ordenação na mesma linha, com a mesma altura */
+/* Ordenação: controle segmentado (largura toda no celular, à direita no desktop) */
+.segmented {
+  flex: 1 1 auto; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px;
+  border-radius: var(--r-md); background: var(--surface-subtle); border: 1px solid var(--border);
+}
+.segmented button {
+  height: 32px; padding: 0 var(--s-2); border: 0; border-radius: calc(var(--r-md) - 3px); background: none;
+  color: var(--text-secondary); font: inherit; font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; cursor: pointer;
+  transition: background-color var(--dur), color var(--dur);
+}
+.segmented button:hover { color: var(--text); }
+.segmented button[aria-checked="true"] { background: var(--surface); color: var(--brand-text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1); }
+.segmented button:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 @media (max-width: 743.98px) {
   .search { display: none !important; }
-  .toolbar { justify-content: flex-end; margin: calc(-1 * var(--s-1)) 0 var(--s-1); }
-  .toolbar .sort select { height: 36px; border-color: transparent; background-color: transparent; color: var(--text-secondary); }
 } /* celular: a busca fica na barra do topo */
 .toolbar { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-3); }
 .search {
@@ -32,14 +43,6 @@
 .search input:focus { outline: none; }
 .search:hover { border-color: var(--border-strong); }
 .search:focus-within { border-color: var(--brand-strong); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent); color: var(--brand-text); }
-.sort { flex: 0 1 auto; min-width: 0; display: flex; }
-.sort select {
-  width: 100%; max-width: 168px; height: 48px; padding: 0 32px 0 var(--s-3); border: 1px solid var(--border); border-radius: var(--r-md);
-  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23777'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") no-repeat right 8px center / 20px;
-  color: var(--text); font-size: var(--fs-sm); font-weight: 600; text-overflow: ellipsis; -webkit-appearance: none; appearance: none; cursor: pointer;
-}
-.sort select:hover { border-color: var(--border-strong); }
-.sort select:focus { outline: none; border-color: var(--brand-strong); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent); }
 
 /* Celular: lista M3 */
 .table { margin: 0 calc(-1 * var(--s-4)); }
@@ -91,8 +94,8 @@
   .stat { padding: var(--s-4); border-color: var(--border); border-radius: var(--r-md); }
   .search { flex: 0 1 320px; height: 36px; border-radius: var(--r-sm); background: var(--surface); border: 1px solid var(--border); padding: 0 var(--s-3); }
   .search input { font-size: var(--fs-sm); }
-  .sort { margin-left: auto; }
-  .sort select { height: 36px; max-width: 220px; border-radius: var(--r-sm); }
+  .segmented { flex: 0 0 auto; margin-left: auto; }
+  .segmented button { height: 28px; padding: 0 var(--s-3); }
   .table { margin: 0; border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; background: var(--surface); }
   .head, .row { display: grid; grid-template-columns: minmax(0, 1fr) 150px 80px 120px 110px 92px; align-items: center; gap: var(--s-3); padding-right: var(--s-3); }
   .head { min-height: 40px; background: var(--surface-subtle); border-bottom: 1px solid var(--border); color: var(--text-secondary); font-size: var(--fs-xs); font-weight: 600; }

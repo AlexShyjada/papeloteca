@@ -18,7 +18,8 @@ import s from "./Clients.module.css";
 
 const DAY = 86_400_000;
 type Filter = "all" | "top" | "away";
-type Sort = "orders" | "oldest" | "recent" | "name";
+type Sort = "orders" | "recent" | "oldest";
+const SORTS: [Sort, string][] = [["orders", "Mais pedidos"], ["recent", "Recentes"], ["oldest", "Sem pedir"]];
 
 export const daysSince = (t: number | null) => (t ? Math.floor((Date.now() - t) / DAY) : null);
 
@@ -78,7 +79,6 @@ export function ClientsPage() {
       orders: (a, b) => b.order_count - a.order_count || (b.last_order_at ?? 0) - (a.last_order_at ?? 0),
       oldest: (a, b) => (a.last_order_at ?? 0) - (b.last_order_at ?? 0),
       recent: (a, b) => (b.last_order_at ?? 0) - (a.last_order_at ?? 0),
-      name: (a, b) => a.name.localeCompare(b.name, "pt-BR"),
     };
     return [...out].sort(by[sort]);
   }, [clients.data, query, filter, sort, topCut]);
@@ -115,15 +115,11 @@ export function ClientsPage() {
               <span className="sr-only">Buscar clientes</span>
               <input type="search" placeholder="Buscar cliente" value={query} onChange={(e) => setQuery(e.target.value)} />
             </label>
-            <label className={s.sort}>
-              <span className="sr-only">Ordenar por</span>
-              <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-                <option value="orders">Mais pedidos</option>
-                <option value="oldest">Sem pedir há mais tempo</option>
-                <option value="recent">Pedido mais recente</option>
-                <option value="name">Nome (A–Z)</option>
-              </select>
-            </label>
+            <div className={s.segmented} role="radiogroup" aria-label="Ordenar clientes">
+              {SORTS.map(([k, label]) => (
+                <button key={k} type="button" role="radio" aria-checked={sort === k} onClick={() => setSort(k)}>{label}</button>
+              ))}
+            </div>
           </div>
 
           <div className={s.table} role="list" aria-label="Clientes">
