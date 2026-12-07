@@ -45,7 +45,7 @@ export function UsersPage() {
 
   return (
     <div className={s.wrap}>
-      <PageHeader title="Usuários" text="Quem pode acessar o painel. Cada pessoa recebe um link para criar a própria senha." action={<Button icon="plus" onClick={add}>Novo usuário</Button>} />
+      <PageHeader title="Usuários" action={<Button icon="plus" onClick={add}>Novo usuário</Button>} />
       {users.isPending ? (
         <Skeleton style={{ height: 240 }} />
       ) : users.isError ? (
