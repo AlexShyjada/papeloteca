@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { buttonClass, Fab, IconButton } from "../../ui/Button";
+import { buttonClass, IconButton, TopAction } from "../../ui/Button";
 import { Badge } from "../../ui/Chip";
 import { EmptyState, ErrorState, Skeleton } from "../../ui/Feedback";
 import { Icon } from "../../ui/Icon";
@@ -28,7 +28,7 @@ export function FormsPage() {
 
   return (
     <div className={s.listPage}>
-      <PageHeader title="Formulários" text="Briefings que o cliente preenche pelo link. Cada envio vira um pedido no quadro." action={newButton} />
+      <PageHeader title="Formulários" action={newButton} />
       {forms.isPending ? (
         <Skeleton style={{ height: 240 }} />
       ) : forms.isError ? (
@@ -78,7 +78,7 @@ export function FormsPage() {
           </div>
         </>
       )}
-      <Fab icon="plus" onClick={() => navigate("/forms/new")}>Novo formulário</Fab>
+      <TopAction icon="plus" label="Novo formulário" onClick={() => navigate("/forms/new")} />
     </div>
   );
 }

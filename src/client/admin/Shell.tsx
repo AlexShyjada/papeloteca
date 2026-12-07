@@ -1,10 +1,10 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useMatches } from "react-router";
+import { Link, Outlet, useLocation, useMatches } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import { isIOS, isStandalone, useInstallPrompt, useOnline } from "../lib/pwa";
 import { Icon, type IconName } from "../ui/Icon";
-import { IconButton, iconButtonClass } from "../ui/Button";
+import { iconButtonClass } from "../ui/Button";
 import { Logo } from "../ui/Logo";
 import { Sheet } from "../ui/Sheet";
 import { ChangePasswordSheet } from "./ChangePasswordSheet";
@@ -12,13 +12,15 @@ import { setSession, useMe } from "./queries";
 import { USER_ROLE_LABELS } from "../../shared/types";
 import s from "./Shell.module.css";
 
-const NAV: { to: string; label: string; icon: IconName; adminOnly?: boolean }[] = [
-  { to: "/", label: "Quadro", icon: "board" },
-  { to: "/clients", label: "Clientes", icon: "contacts" },
+// "Pedidos" reúne duas visões: o quadro (/) e os clientes (/clients)
+const NAV: { to: string; label: string; icon: IconName; adminOnly?: boolean; also?: string[] }[] = [
+  { to: "/", label: "Pedidos", icon: "board", also: ["/clients"] },
   { to: "/forms", label: "Formulários", icon: "form" },
-  { to: "/columns", label: "Etapas", icon: "columns" },
   { to: "/users", label: "Usuários", icon: "users", adminOnly: true },
 ];
+
+const isActive = (pathname: string, n: (typeof NAV)[number]) =>
+  (n.to === "/" ? pathname === "/" : pathname.startsWith(n.to)) || !!n.also?.some((p) => pathname.startsWith(p));
 
 type Handle = { title?: string; back?: string };
 
@@ -56,21 +58,22 @@ export function Shell() {
           </Link>
         )}
         <span className={s.pageTitle} aria-hidden="true">{handle.title}</span>
-        <div className={s.actions}>
-          <AccountMenu />
-        </div>
+        <div className={s.actions} id="topbar-actions" />
       </header>
 
       {/* Tablet/desktop: sidebar de ferramenta (navegação à esquerda, conta no rodapé) */}
       <aside className={s.sidebar}>
         <Link to="/" className={s.workspace} aria-label="Papeloteca — ir para o quadro"><Logo /></Link>
         <nav className={s.sideNav} aria-label="Principal">
-          {nav.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.to === "/"} className={({ isActive }) => [s.sideItem, isActive && s.active].filter(Boolean).join(" ")}>
-              <Icon name={n.icon} size={20} />
-              <span>{n.label}</span>
-            </NavLink>
-          ))}
+          {nav.map((n) => {
+            const on = isActive(location.pathname, n);
+            return (
+              <Link key={n.to} to={n.to} aria-current={on ? "page" : undefined} className={[s.sideItem, on && s.active].filter(Boolean).join(" ")}>
+                <Icon name={n.icon} size={20} />
+                <span>{n.label}</span>
+              </Link>
+            );
+          })}
         </nav>
         <div className={s.sideFoot}>
           <AccountMenu variant="sidebar" />
@@ -82,13 +85,17 @@ export function Shell() {
       </main>
 
       {/* Barra de navegação M3 (só no celular) */}
-      <nav className={s.navbar} aria-label="Principal" style={{ gridTemplateColumns: `repeat(${nav.length}, 1fr)` }}>
-        {nav.map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.to === "/"} className={({ isActive }) => [s.navItem, isActive && s.active].filter(Boolean).join(" ")}>
-            <span className={s.indicator}><Icon name={n.icon} size={24} /></span>
-            <span>{n.label}</span>
-          </NavLink>
-        ))}
+      <nav className={s.navbar} aria-label="Principal" style={{ gridTemplateColumns: `repeat(${nav.length + 1}, 1fr)` }}>
+        {nav.map((n) => {
+          const on = isActive(location.pathname, n);
+          return (
+            <Link key={n.to} to={n.to} aria-current={on ? "page" : undefined} className={[s.navItem, on && s.active].filter(Boolean).join(" ")}>
+              <span className={s.indicator}><Icon name={n.icon} size={24} /></span>
+              <span>{n.label}</span>
+            </Link>
+          );
+        })}
+        <AccountMenu variant="navbar" />
       </nav>
 
       {!online && <div className={s.offline} role="status">Você está offline</div>}
@@ -96,7 +103,7 @@ export function Shell() {
   );
 }
 
-function AccountMenu({ variant = "topbar" }: { variant?: "topbar" | "sidebar" }) {
+function AccountMenu({ variant }: { variant: "navbar" | "sidebar" }) {
   const [open, setOpen] = useState(false);
   const [installHelp, setInstallHelp] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
@@ -130,9 +137,12 @@ function AccountMenu({ variant = "topbar" }: { variant?: "topbar" | "sidebar" })
   const toggle = () => setOpen((o) => !o);
 
   return (
-    <div className={[s.menuWrap, variant === "sidebar" && s.menuWrapSide].filter(Boolean).join(" ")} ref={wrap}>
-      {variant === "topbar" ? (
-        <IconButton icon="user" label="Conta" aria-haspopup="menu" aria-expanded={open} onClick={(e) => { e.stopPropagation(); toggle(); }} />
+    <div className={[s.menuWrap, variant === "sidebar" ? s.menuWrapSide : s.menuWrapNav].join(" ")} ref={wrap}>
+      {variant === "navbar" ? (
+        <button type="button" className={[s.navItem, open && s.active].filter(Boolean).join(" ")} aria-haspopup="menu" aria-expanded={open} onClick={(e) => { e.stopPropagation(); toggle(); }}>
+          <span className={s.indicator}><Icon name="user" size={24} /></span>
+          <span>Conta</span>
+        </button>
       ) : (
         <button className={s.profile} type="button" aria-haspopup="menu" aria-expanded={open} onClick={(e) => { e.stopPropagation(); toggle(); }}>
           <span className={s.avatar}><Icon name="user" size={16} /></span>
@@ -191,6 +201,27 @@ function InstallHelp({ onClose }: { onClose: () => void }) {
         </p>
       )}
     </Sheet>
+  );
+}
+
+/** Alterna as duas visões de Pedidos: quadro (etapas) e clientes. */
+export function PedidosTabs({ className }: { className?: string }) {
+  const { pathname } = useLocation();
+  const tabs: { to: string; label: string; icon: IconName }[] = [
+    { to: "/", label: "Quadro", icon: "board" },
+    { to: "/clients", label: "Clientes", icon: "contacts" },
+  ];
+  return (
+    <nav className={[s.viewTabs, className].filter(Boolean).join(" ")} aria-label="Visões de pedidos">
+      {tabs.map((t) => {
+        const on = t.to === "/" ? pathname === "/" : pathname.startsWith(t.to);
+        return (
+          <Link key={t.to} to={t.to} className={s.viewTab} aria-current={on ? "page" : undefined}>
+            <Icon name={t.icon} size={18} />{t.label}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 

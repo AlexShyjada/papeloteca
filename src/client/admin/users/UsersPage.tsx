@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { type InviteResult, type User, type UserRole, USER_ROLE_LABELS } from "../../../shared/types";
 import { errorMessage } from "../../lib/api";
-import { Button, buttonClass, Fab, IconButton } from "../../ui/Button";
+import { Button, buttonClass, IconButton, TopAction } from "../../ui/Button";
 import { Badge } from "../../ui/Chip";
 import { useConfirm } from "../../ui/Confirm";
 import { ErrorState, Skeleton } from "../../ui/Feedback";
@@ -81,7 +81,7 @@ export function UsersPage() {
           })}
         </ul>
       )}
-      <Fab icon="plus" onClick={add}>Novo usuário</Fab>
+      <TopAction icon="plus" label="Novo usuário" onClick={add} />
       {editing && <UserSheet user={editing.user} isSelf={editing.user?.id === me.id} onClose={() => setEditing(null)} onCreated={setIssued} />}
       {issued && <InviteSheet result={issued} onClose={() => setIssued(null)} />}
     </div>

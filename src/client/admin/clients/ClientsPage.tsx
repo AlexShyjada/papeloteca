@@ -12,7 +12,7 @@ import { Field, Input, Textarea } from "../../ui/Field";
 import { Icon } from "../../ui/Icon";
 import { Sheet } from "../../ui/Sheet";
 import { useToast } from "../../ui/Toast";
-import { PageHeader } from "../Shell";
+import { PageHeader, PedidosTabs } from "../Shell";
 import { useClient, useClients, useUpdateClient } from "../queries";
 import s from "./Clients.module.css";
 
@@ -88,7 +88,8 @@ export function ClientsPage() {
 
   return (
     <div className={s.page}>
-      <PageHeader title="Clientes" text="Quem mais pede e quem está há tempo sem pedir. Cada envio de formulário cria ou atualiza o cliente." />
+      <PageHeader title="Pedidos" />
+      <PedidosTabs className={s.viewTabs} />
 
       {clients.isPending ? <Skeleton style={{ height: 320 }} /> : clients.isError ? (
         <ErrorState error={clients.error} onRetry={() => clients.refetch()} />

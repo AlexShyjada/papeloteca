@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   type Announcements, type CollisionDetection, closestCorners, DndContext, type DragEndEvent, type DragOverEvent,
   DragOverlay, type DragStartEvent, KeyboardSensor, MouseSensor, pointerWithin, TouchSensor, useDroppable, useSensor, useSensors,
 } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import type { Column, SubmissionSummary } from "../../../shared/types";
-import { colorVar, Dot } from "../../ui/Chip";
+import { colorVar } from "../../ui/Chip";
+import { AddColumn, ColumnHead } from "./ColumnControls";
 import { CardView, SortableCard } from "./KanbanCard";
 import s from "./Board.module.css";
 
@@ -28,8 +29,6 @@ const collision: CollisionDetection = (args) => {
 
 export function Kanban({ columns, submissions, visible, filtering, onOpen, onMove }: Props) {
   const boardRef = useRef<HTMLDivElement>(null);
-  const tabsRef = useRef<HTMLDivElement>(null);
-  const [activeCol, setActiveCol] = useState<string | undefined>(columns[0]?.id);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [dragItems, setDragItems] = useState<Items | null>(null);
   const justDragged = useRef(false);
@@ -54,22 +53,6 @@ export function Kanban({ columns, submissions, visible, filtering, onOpen, onMov
   );
 
   const findContainer = (id: string, from: Items = items) => (id in from ? id : Object.keys(from).find((k) => from[k].includes(id)));
-
-  // Aba ativa acompanha a coluna visível (celular)
-  useEffect(() => {
-    const board = boardRef.current;
-    if (!board) return;
-    const io = new IntersectionObserver(
-      (entries) => entries.forEach((en) => en.isIntersecting && setActiveCol((en.target as HTMLElement).dataset.col)),
-      { root: board, threshold: 0.6 }
-    );
-    board.querySelectorAll("[data-col]").forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, [columns]);
-
-  useEffect(() => {
-    tabsRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ inline: "nearest", block: "nearest" });
-  }, [activeCol]);
 
   const label = (id: string) => byId.get(id)?.title ?? colById.get(id)?.name ?? "";
   const where = (id?: string | number) => {
@@ -156,22 +139,6 @@ export function Kanban({ columns, submissions, visible, filtering, onOpen, onMov
 
   return (
     <>
-      {/* Abas M3: atalho para cada etapa no celular */}
-      <div className={s.tabs} ref={tabsRef} role="navigation" aria-label="Ir para etapa">
-        {columns.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            className={s.tab}
-            aria-current={activeCol === c.id}
-            onClick={() => boardRef.current?.querySelector(`[data-col="${c.id}"]`)?.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" })}
-          >
-            {c.name}
-            <span className={s.tabCount}>{items[c.id]?.length ?? 0}</span>
-          </button>
-        ))}
-      </div>
-
       <DndContext
         sensors={sensors}
         collisionDetection={collision}
@@ -192,6 +159,7 @@ export function Kanban({ columns, submissions, visible, filtering, onOpen, onMov
             <BoardColumn
               key={c.id}
               column={c}
+              columns={columns}
               ids={items[c.id] ?? []}
               total={submissions.filter((x) => x.column_id === c.id).length}
               filtering={filtering}
@@ -199,6 +167,7 @@ export function Kanban({ columns, submissions, visible, filtering, onOpen, onMov
               onOpen={(id) => !justDragged.current && onOpen(id)}
             />
           ))}
+          <AddColumn columns={columns} />
         </div>
         <DragOverlay dropAnimation={{ duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" }}>
           {active ? <CardView sub={active} color={colById.get(findContainer(active.id) ?? active.column_id)?.color ?? "gray"} overlay /> : null}
@@ -208,8 +177,9 @@ export function Kanban({ columns, submissions, visible, filtering, onOpen, onMov
   );
 }
 
-function BoardColumn({ column, ids, total, filtering, byId, onOpen }: {
+function BoardColumn({ column, columns, ids, total, filtering, byId, onOpen }: {
   column: Column;
+  columns: Column[];
   ids: string[];
   total: number;
   filtering: boolean;
@@ -221,11 +191,7 @@ function BoardColumn({ column, ids, total, filtering, byId, onOpen }: {
   const headingId = `col-${column.id}`;
   return (
     <section className={s.column} data-col={column.id} style={colorVar(column.color)} aria-labelledby={headingId}>
-      <header className={s.columnHead}>
-        <Dot color={column.color} />
-        <h2 className={s.columnName} id={headingId}>{column.name}</h2>
-        <span className={s.columnCount}>{count}<span className="sr-only"> pedidos</span></span>
-      </header>
+      <ColumnHead column={column} columns={columns} count={count} headingId={headingId} />
       <SortableContext id={column.id} items={ids} strategy={verticalListSortingStrategy}>
         <ul ref={setNodeRef} className={s.list} data-over={isOver} role="list">
           {ids.length === 0 && <li className={s.empty}>{filtering ? "Nenhum resultado nesta etapa" : "Nenhum pedido nesta etapa"}</li>}

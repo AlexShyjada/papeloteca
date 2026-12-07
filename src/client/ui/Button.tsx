@@ -1,4 +1,5 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { type ButtonHTMLAttributes, type ReactNode, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Icon, type IconName } from "./Icon";
 import s from "./Button.module.css";
 
@@ -44,19 +45,15 @@ export function IconButton({ icon, label, className, type = "button", ...rest }:
   );
 }
 
-type FabProps = ButtonHTMLAttributes<HTMLButtonElement> & { icon: IconName; children: ReactNode };
-
-/** FAB estendido do Material 3 — aparece só no celular. */
-export function Fab({ icon, children, className, type = "button", ...rest }: FabProps) {
-  return (
-    <button type={type} className={[s.fab, className].filter(Boolean).join(" ")} {...rest}>
-      <Icon name={icon} size={24} />
-      {children}
-    </button>
-  );
+/**
+ * Ação principal da tela no celular: ícone no canto direito da barra do topo
+ * (onde ficava a conta). No desktop a ação fica no cabeçalho da página.
+ */
+export function TopAction({ icon, label, onClick }: { icon: IconName; label: string; onClick: () => void }) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => setSlot(document.getElementById("topbar-actions")), []);
+  return slot ? createPortal(<IconButton icon={icon} label={label} onClick={onClick} />, slot) : null;
 }
-
-export const fabClass = s.fab;
 export const iconButtonClass = s.iconBtn;
 
 export function Spinner({ label }: { label?: string }) {

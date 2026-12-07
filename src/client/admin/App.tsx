@@ -15,7 +15,6 @@ import { Shell } from "./Shell";
 import { BoardPage } from "./board/BoardPage";
 import { FormsPage } from "./forms/FormsPage";
 import { FormEditor } from "./forms/FormEditor";
-import { ColumnsPage } from "./columns/ColumnsPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -81,12 +80,12 @@ const router = createBrowserRouter([
       {
         element: <Shell />,
         children: [
-          { index: true, element: <BoardPage />, handle: { title: "Quadro" } },
+          { index: true, element: <BoardPage />, handle: { title: "Pedidos" } },
           { path: "forms", element: <FormsPage />, handle: { title: "Formulários" } },
           { path: "forms/new", element: <FormEditorRoute />, handle: { title: "Novo formulário", back: "/forms" } },
           { path: "forms/:id", element: <FormEditorRoute />, handle: { title: "Editar formulário", back: "/forms" } },
-          { path: "columns", element: <ColumnsPage />, handle: { title: "Etapas" } },
-          { path: "clients", element: <ClientsPage />, handle: { title: "Clientes" } },
+          { path: "columns", element: <Navigate to="/" replace /> }, // etapas agora são editadas no próprio quadro
+          { path: "clients", element: <ClientsPage />, handle: { title: "Pedidos" } },
           { path: "users", element: <AdminOnly><UsersPage /></AdminOnly>, handle: { title: "Usuários" } },
           { path: "*", element: <Navigate to="/" replace /> },
         ],

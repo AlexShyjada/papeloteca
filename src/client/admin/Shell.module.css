@@ -35,7 +35,7 @@
 .navItem.active { color: var(--text); font-weight: 700; }
 .navItem.active .indicator { background: var(--m3-secondary-container); color: var(--m3-on-secondary-container); }
 
-.main { flex: 1; padding: var(--s-2) var(--s-4) calc(var(--navbar-h) + var(--safe-bottom) + 96px); }
+.main { flex: 1; padding: var(--s-2) var(--s-4) calc(var(--navbar-h) + var(--safe-bottom) + var(--s-6)); }
 .mainFlush { padding-left: 0; padding-right: 0; }
 
 /* ---------- Menu (M3 menu: raio 4dp, itens 48dp) ---------- */
@@ -119,4 +119,33 @@
   .pageHeadAction { flex: none; }
   .pageHead p { margin-top: var(--s-1); color: var(--text-secondary); }
   .pageHeadMobileText { display: none; }
+}
+
+/* Conta como último item da barra de navegação (celular) */
+.menuWrapNav { display: flex; }
+.menuWrapNav > .navItem { flex: 1; border: 0; background: none; font: inherit; font-size: var(--fs-xs); cursor: pointer; }
+.menuWrapNav .menu { position: fixed; top: auto; right: 8px; bottom: calc(var(--navbar-h) + var(--safe-bottom) + 8px); }
+
+/* Visões de Pedidos: as mesmas abas M3 que ficavam no quadro (texto + indicador de 3dp) */
+.viewTabs { position: relative; display: flex; border-bottom: 1px solid var(--m3-outline-variant); }
+.viewTab {
+  position: relative; isolation: isolate; flex: 1;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
+  height: 48px; padding: 0 var(--s-4);
+  color: var(--text-secondary); font-size: var(--fs-sm); font-weight: 600; text-decoration: none; white-space: nowrap;
+}
+.viewTab::after { content: ""; position: absolute; inset: 0; background: currentColor; opacity: 0; z-index: -1; transition: opacity var(--dur); }
+.viewTab:hover::after { opacity: 0.08; }
+.viewTab[aria-current="page"] { color: var(--m3-primary); }
+.viewTab[aria-current="page"]::before {
+  content: ""; position: absolute; left: var(--s-4); right: var(--s-4); bottom: 0; height: 3px;
+  border-radius: 3px 3px 0 0; background: var(--m3-primary);
+}
+@media (min-width: 744px) {
+  .viewTabs { gap: var(--s-5); border-color: var(--border); }
+  .viewTab { flex: none; justify-content: flex-start; height: 44px; padding: 0 2px; }
+  .viewTab::after { display: none; }
+  .viewTab:hover { color: var(--text); }
+  .viewTab[aria-current="page"] { color: var(--text); }
+  .viewTab[aria-current="page"]::before { left: 0; right: 0; bottom: -1px; height: 2px; background: var(--brand); }
 }

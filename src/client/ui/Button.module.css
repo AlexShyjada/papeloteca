@@ -75,20 +75,6 @@
   .iconBtn:active:not(:disabled) { transform: scale(0.92); }
 }
 
-/* FAB estendido M3 (só no celular; no desktop a ação fica no cabeçalho da página) */
-.fab {
-  position: fixed; z-index: 15;
-  right: 16px; bottom: calc(var(--navbar-h) + var(--safe-bottom) + 16px);
-  display: inline-flex; align-items: center; gap: var(--s-3);
-  height: 56px; padding: 0 20px 0 16px; border: 0; border-radius: var(--m3-r-lg);
-  background: var(--m3-primary-container); color: var(--m3-on-primary-container);
-  font-size: var(--fs-sm); font-weight: 600; text-decoration: none; cursor: pointer;
-  box-shadow: var(--m3-elev-3); isolation: isolate;
-}
-.fab::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; z-index: -1; transition: opacity var(--dur); }
-.fab:hover::after { opacity: 0.08; }
-.fab:active::after, .fab:focus-visible::after { opacity: 0.1; }
-@media (min-width: 744px) { .fab { display: none; } }
 
 .spinner {
   width: 18px; height: 18px; border-radius: 50%;
