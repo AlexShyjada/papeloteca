@@ -88,9 +88,22 @@ export { verifyPassword };
 // ---------- Sessão
 // Cookie "<userId>.<expira>.<assinatura>". A assinatura inclui o hash da senha do usuário:
 // trocar ou resetar a senha desconecta todos os aparelhos daquele usuário.
+/**
+ * Chave das sessões: o segredo SESSION_SECRET, se existir; senão, uma chave aleatória
+ * gerada uma única vez e guardada no D1 (assim o Worker funciona sem configurar segredos).
+ */
+let cachedSecret: string | null = null;
+export async function sessionSecret(env: Env) {
+  if (env.SESSION_SECRET) return env.SESSION_SECRET;
+  if (cachedSecret) return cachedSecret;
+  const fresh = b64url(crypto.getRandomValues(new Uint8Array(32)).buffer);
+  await env.DB.prepare("INSERT OR IGNORE INTO app_settings (key, value) VALUES ('session_secret', ?)").bind(fresh).run();
+  cachedSecret = (await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'session_secret'").first<string>("value")) ?? fresh;
+  return cachedSecret;
+}
+
 async function sign(env: Env, userId: string, exp: string, passwordHash: string) {
-  const secret = env.SESSION_SECRET || env.ADMIN_PASSWORD;
-  if (!secret) throw new HttpError(500, "Configure SESSION_SECRET (wrangler secret put SESSION_SECRET).");
+  const secret = await sessionSecret(env);
   const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return b64url(await crypto.subtle.sign("HMAC", key, enc.encode(`${userId}.${exp}.${passwordHash}`)));
 }
@@ -147,5 +160,5 @@ export const requireAdmin: MiddlewareHandler<AppEnv> = async (c, next) => {
 /** Hash do IP (não guardamos o IP em si) para limitar abuso no formulário público. */
 export async function ipHash(c: Context<AppEnv>) {
   const ip = c.req.header("cf-connecting-ip") ?? "local";
-  return (await sha256(`${ip}|${c.env.SESSION_SECRET ?? c.env.ADMIN_PASSWORD}`)).slice(0, 22);
+  return (await sha256(`${ip}|${await sessionSecret(c.env)}`)).slice(0, 22);
 }

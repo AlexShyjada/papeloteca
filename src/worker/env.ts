@@ -4,7 +4,8 @@ export interface Env {
   FILES: KVNamespace;
   ASSETS: Fetcher;
   /** Senha do primeiro acesso: com a tabela de usuários vazia, cria o primeiro administrador. */
-  ADMIN_PASSWORD: string;
+  ADMIN_PASSWORD?: string;
+  /** Opcional: sem ele, a chave das sessões é gerada e guardada no D1 (app_settings). */
   SESSION_SECRET?: string;
 }
 
