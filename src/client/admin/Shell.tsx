@@ -5,6 +5,7 @@ import { api } from "../lib/api";
 import { isIOS, isStandalone, useInstallPrompt, useOnline } from "../lib/pwa";
 import { Icon, type IconName } from "../ui/Icon";
 import { IconButton, iconButtonClass } from "../ui/Button";
+import { Logo } from "../ui/Logo";
 import { Sheet } from "../ui/Sheet";
 import { ChangePasswordSheet } from "./ChangePasswordSheet";
 import { setSession, useMe } from "./queries";
@@ -41,7 +42,7 @@ export function Shell() {
     mainRef.current?.focus({ preventScroll: true });
   }, [location.pathname, handle.title]);
 
-  const flush = location.pathname === "/";
+  const flush = location.pathname === "/" || /^\/forms\/.+/.test(location.pathname);
   const me = useMe();
   const nav = NAV.filter((n) => !n.adminOnly || me.role === "admin");
 
@@ -61,10 +62,7 @@ export function Shell() {
 
       {/* Tablet/desktop: sidebar de ferramenta (navegação à esquerda, conta no rodapé) */}
       <aside className={s.sidebar}>
-        <div className={s.workspace}>
-          <strong>Papeloteca</strong>
-          <span>Pedidos e briefings</span>
-        </div>
+        <Link to="/" className={s.workspace} aria-label="Papeloteca — ir para o quadro"><Logo /></Link>
         <nav className={s.sideNav} aria-label="Principal">
           {nav.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.to === "/"} className={({ isActive }) => [s.sideItem, isActive && s.active].filter(Boolean).join(" ")}>
