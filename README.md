@@ -62,7 +62,7 @@ Depois, opcionalmente, ligue um domínio próprio em *Workers → Settings → D
 
 ## Dados iniciais
 
-As migrações criam o fluxo de pedidos com orçamento e um formulário “Briefing de projeto” em `/f/briefing` (com **Data de entrega** obrigatória). Tudo é editável no painel.
+As migrações criam o fluxo de pedidos com orçamento e o formulário “Topo de bolo de papel” em `/f/briefing` (tema, ocasião, nome e idade, tipo de topo, elementos impressos, cores, acabamentos, formato e tamanho do bolo, referências, **data de entrega**, forma de receber e WhatsApp). O cliente não precisa dar nome ao pedido: o card no quadro recebe o título “<tema> · <nome do cliente>”. Tudo é editável no painel.
 
 Novo pedido → Montando orçamento → Orçamento em avaliação → Pedido aprovado → Pedido em produção → Aguardando retirada, e a coluna **Cancelados**.
 

@@ -14,8 +14,8 @@ export function WelcomeArt() {
       </div>
       <div className={`${s.paper} ${s.paperFront}`}>
         <span className={s.tape} />
-        <span className={s.eyebrowMock}>Briefing</span>
-        <strong className={s.mockTitle}>Identidade visual</strong>
+        <span className={s.eyebrowMock}>Topo de bolo</span>
+        <strong className={s.mockTitle}>Safari · 1 ano</strong>
         <span className={s.mockMeta}>Maria Souza · 2 imagens</span>
         <span className={s.stamp}>
           <svg viewBox="0 0 24 24" width="18" height="18"><path d="M20 6 9 17l-5-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -31,9 +31,9 @@ export function FormArt() {
     <div className={s.art} aria-hidden="true">
       <div className={`${s.paper} ${s.formCard}`}>
         <span className={s.stepBadge}>3</span>
-        <strong className={s.mockQuestion}>Quais entregáveis você precisa?</strong>
-        <span className={`${s.option} ${s.optionOn}`}><b>A</b>Identidade visual</span>
-        <span className={`${s.option} ${s.optionOn}`}><b>B</b>Etiquetas</span>
+        <strong className={s.mockQuestion}>Que tipo de topo você quer?</strong>
+        <span className={`${s.option} ${s.optionOn}`}><b>A</b>Em camadas (3D)</span>
+        <span className={s.option}><b>B</b>Shaker com confeitos</span>
         <span className={s.dateField}>
           <small>Data de entrega <em>obrigatória</em></small>
           <span className={s.dateValue}><i className={s.calIcon} />14 de março</span>

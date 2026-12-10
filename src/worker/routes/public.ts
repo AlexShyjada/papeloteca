@@ -80,7 +80,6 @@ publicApi.post("/forms/:slug/submissions", async (c) => {
   const errors: Record<string, string> = {};
   if (!body.client_name) errors.client_name = "Informe seu nome.";
   if (!isEmail(body.client_email)) errors.client_email = "Informe um e-mail válido.";
-  if (!body.title) errors.title = "Dê um nome para o pedido.";
 
   const questions = await getQuestions(c.env, form.id);
   const answers: Answer[] = [];
@@ -160,13 +159,17 @@ publicApi.post("/forms/:slug/submissions", async (c) => {
   if (!firstColumn) throw new HttpError(500, "Nenhuma etapa configurada no quadro.");
   const minPos = await c.env.DB.prepare("SELECT COALESCE(MIN(position), 0) AS m FROM submissions WHERE column_id = ?").bind(firstColumn).first<number>("m");
 
+  // Título do card: o que o cliente mandou, ou a primeira resposta curta (ex.: tema da festa) + nome
+  const firstShort = answers.find((a) => a.type === "short_text" && typeof a.value === "string" && a.value)?.value as string | undefined;
+  const title = (body.title || `${firstShort || form.title} · ${body.client_name}`).slice(0, 200);
+
   const id = uuid();
   const t = now();
   await c.env.DB.batch([
     c.env.DB.prepare(
       `INSERT INTO submissions (id, form_id, column_id, position, title, client_name, client_email, answers, notes, ip_hash, created_at, updated_at)
        VALUES (?,?,?,?,?,?,?,?,'',?,?,?)`
-    ).bind(id, form.id, firstColumn, (minPos ?? 0) - 1, body.title, body.client_name, body.client_email, JSON.stringify(answers), hash, t, t),
+    ).bind(id, form.id, firstColumn, (minPos ?? 0) - 1, title, body.client_name, body.client_email, JSON.stringify(answers), hash, t, t),
     ...uploadIds.map((uid) => c.env.DB.prepare("UPDATE uploads SET submission_id = ? WHERE id = ?").bind(id, uid)),
   ]);
   return c.json({ ok: true, message: form.success_message || "Briefing enviado com sucesso!" }, 201);

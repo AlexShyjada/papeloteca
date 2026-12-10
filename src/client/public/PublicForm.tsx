@@ -49,14 +49,14 @@ function Success({ message }: { message: string }) {
   return (
     <div className={s.success} role="status">
       <div className={s.successIcon}><Icon name="check" size={36} /></div>
-      <h1 ref={ref} tabIndex={-1}>Briefing enviado</h1>
+      <h1 ref={ref} tabIndex={-1}>Pedido enviado</h1>
       <p>{message}</p>
     </div>
   );
 }
 
 function BriefingForm({ form, onDone }: { form: PublicFormData; onDone: (msg: string) => void }) {
-  const [contact, setContact] = useState({ client_name: "", client_email: "", title: "" });
+  const [contact, setContact] = useState({ client_name: "", client_email: "" });
   const [answers, setAnswers] = useState<Record<string, AnswerValue>>({});
   const [uploads, setUploads] = useState<Record<string, UploadItem[]>>({});
   const [errors, setErrors] = useState<Errors>({});
@@ -83,7 +83,6 @@ function BriefingForm({ form, onDone }: { form: PublicFormData; onDone: (msg: st
     const e: Errors = {};
     if (!contact.client_name.trim()) e.client_name = "Informe seu nome.";
     if (!EMAIL.test(contact.client_email.trim())) e.client_email = "Informe um e-mail válido.";
-    if (!contact.title.trim()) e.title = "Dê um nome para o pedido.";
     for (const q of form.questions) {
       const v = values[q.id];
       const empty = v == null || v === "" || (Array.isArray(v) && !v.length);
@@ -148,7 +147,6 @@ function BriefingForm({ form, onDone }: { form: PublicFormData; onDone: (msg: st
           {([
             ["client_name", "Nome", "text", "name", 120],
             ["client_email", "E-mail", "email", "email", 200],
-            ["title", "Nome do pedido ou projeto", "text", "off", 200],
           ] as const).map(([key, label, type, autoComplete, max]) => (
             <div key={key} data-q={key}>
               <FloatingInput
@@ -170,7 +168,7 @@ function BriefingForm({ form, onDone }: { form: PublicFormData; onDone: (msg: st
 
       {form.questions.length > 0 && (
         <section className={s.section} aria-labelledby="sec-briefing">
-          <h2 className={s.sectionTitle} id="sec-briefing">Briefing</h2>
+          <h2 className={s.sectionTitle} id="sec-briefing">Seu pedido</h2>
           <div className={s.questions}>
             {form.questions.map((q) => (
               <div key={q.id} data-q={q.id}>
@@ -204,7 +202,7 @@ function BriefingForm({ form, onDone }: { form: PublicFormData; onDone: (msg: st
       </div>
 
       <div className={s.footer}>
-        <Button type="submit" block loading={sending} disabled={pending > 0}>Enviar briefing</Button>
+        <Button type="submit" block loading={sending} disabled={pending > 0}>Enviar pedido</Button>
         <span className={s.status} aria-live="polite">{pending ? `Enviando ${pending} ${pending === 1 ? "imagem" : "imagens"}…` : ""}</span>
       </div>
     </form>

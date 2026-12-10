@@ -150,7 +150,8 @@ export interface PublicFormData {
 export interface PublicSubmissionInput {
   client_name: string;
   client_email: string;
-  title: string;
+  /** Opcional: sem ele, a API monta o título (tema/primeira resposta curta + nome do cliente). */
+  title?: string;
   website?: string; // honeypot
   answers: Record<string, AnswerValue>;
 }
