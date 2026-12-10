@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff">
+  <!-- Tema escolhido (Sistema / Claro / Escuro) aplicado antes de pintar a tela: sem piscar -->
+  <script>try{var p=localStorage.getItem("papeloteca:theme"),d=p==="dark"||(p!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";document.querySelector('meta[name=theme-color]').content=d?"#121212":"#ffffff"}catch(e){}</script>
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <title>Papeloteca — Pedidos</title>
   <meta name="description" content="Painel de briefings e quadro de pedidos.">

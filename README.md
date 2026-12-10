@@ -79,6 +79,10 @@ Em `/estoque` o admin cadastra itens com foto (opcional) e escolhe o tipo:
 
 O botão **+1 uso** em cada item registra o uso na hora (com “Desfazer”). As contas ficam em `stockMetrics()` (`src/shared/types.ts`), usadas pela API e pela tela. As fotos ficam no R2 em `stock/<item>/…` e só o admin consegue abrir.
 
+## Tema claro e escuro
+
+No menu da conta (ícone de pessoa) o admin escolhe **Igual ao aparelho**, **Claro** ou **Escuro**. A escolha fica salva no aparelho (`localStorage`) e vale também para o formulário público aberto nele. Um script pequeno no `<head>` de `index.html` e `form.html` aplica o tema antes de desenhar a tela, sem piscar. As cores do modo escuro ficam em `:root[data-theme="dark"]` (`src/client/styles/tokens.css`); a lógica está em `src/client/lib/theme.ts`.
+
 ## Design system
 
 Duas linguagens, uma identidade (cores e tipografia da marca são as mesmas):

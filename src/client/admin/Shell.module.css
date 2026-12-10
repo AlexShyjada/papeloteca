@@ -54,6 +54,9 @@
   font-size: var(--fs-sm); text-align: left; cursor: pointer; color: var(--text);
 }
 .menuItem:hover, .menuItem:focus-visible { background: color-mix(in srgb, var(--text) 8%, transparent); outline: none; }
+.menuLabel { display: block; padding: var(--s-2) var(--s-4) var(--s-1); font-size: var(--fs-xs); font-weight: 700; color: var(--text-secondary); letter-spacing: 0.04em; text-transform: uppercase; }
+.menuCheck { margin-left: auto; color: var(--m3-primary); }
+.menuItem[aria-checked="true"] { font-weight: 700; }
 .menuSep { height: 1px; background: var(--m3-outline-variant); margin: var(--s-2) 0; border: 0; }
 
 .offline {

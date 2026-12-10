@@ -98,8 +98,8 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+/* Escuro: html[data-theme=dark], definido em index.html/form.html (lib/theme.ts troca na hora) */
+:root[data-theme="dark"] {
     --brand-soft: #3a1520;
     --text: #f7f7f7;
     --text-secondary: #b0b0b0;
@@ -110,6 +110,7 @@
     --surface-subtle: #1e1e1e;
     --surface-hover: #262626;
     --overlay: rgba(0, 0, 0, 0.7);
+    --success: #5cc85f;
     --success-soft: #0f2a12;
     --error: #ff6b4a;
     --error-soft: #331510;
@@ -131,7 +132,6 @@
     --m3-outline: #9a9a9a;
     --m3-outline-variant: #4a4546;
     color-scheme: dark;
-  }
 }
 
 @media (min-width: 744px) { :root { --gutter: 40px; } }

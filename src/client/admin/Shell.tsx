@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useMatches } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import { isIOS, isStandalone, useInstallPrompt, useOnline } from "../lib/pwa";
+import { setThemePref, type ThemePref, useThemePref } from "../lib/theme";
 import { Icon, type IconName } from "../ui/Icon";
 import { IconButton, iconButtonClass } from "../ui/Button";
 import { Logo, LogoMark } from "../ui/Logo";
@@ -97,12 +98,12 @@ function AccountMenu() {
     if (!open) return;
     const onDoc = (e: MouseEvent) => !wrap.current?.contains(e.target as Node) && setOpen(false);
     document.addEventListener("click", onDoc);
-    wrap.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
+    wrap.current?.querySelector<HTMLElement>("[role^=menuitem]")?.focus();
     return () => document.removeEventListener("click", onDoc);
   }, [open]);
 
   const onMenuKey = (e: React.KeyboardEvent) => {
-    const items = [...(wrap.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
+    const items = [...(wrap.current?.querySelectorAll<HTMLElement>("[role^=menuitem]") ?? [])];
     const i = items.indexOf(document.activeElement as HTMLElement);
     if (e.key === "Escape") { setOpen(false); wrap.current?.querySelector<HTMLElement>("[aria-haspopup]")?.focus(); }
     if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length]?.focus(); }
@@ -125,17 +126,50 @@ function AccountMenu() {
       </button>
       {open && (
         <div className={s.menu} role="menu" onKeyDown={onMenuKey}>
+          <ThemeChoices />
+          <hr className={s.menuSep} />
           {!isStandalone() && (
             <MenuItem icon="download" onClick={async () => { setOpen(false); if (install) await install(); else setInstallHelp(true); }}>
               Instalar app
             </MenuItem>
           )}
-          <hr className={s.menuSep} />
           <MenuItem icon="logout" onClick={logout}>Sair</MenuItem>
         </div>
       )}
       {installHelp && <InstallHelp onClose={() => setInstallHelp(false)} />}
     </div>
+  );
+}
+
+const THEMES: { id: ThemePref; label: string; icon: IconName }[] = [
+  { id: "system", label: "Igual ao aparelho", icon: "monitor" },
+  { id: "light", label: "Claro", icon: "sun" },
+  { id: "dark", label: "Escuro", icon: "moon" },
+];
+
+/** Tema: escolha fica salva neste aparelho e vale na hora (o menu continua aberto para comparar). */
+function ThemeChoices() {
+  const pref = useThemePref();
+  return (
+    <>
+      <div role="group" aria-labelledby="theme-label">
+        <span className={s.menuLabel} id="theme-label">Tema</span>
+        {THEMES.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="menuitemradio"
+            aria-checked={pref === t.id}
+            className={s.menuItem}
+            onClick={() => setThemePref(t.id)}
+          >
+            <Icon name={t.icon} />
+            {t.label}
+            {pref === t.id && <Icon name="check" size={18} className={s.menuCheck} />}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }
 
