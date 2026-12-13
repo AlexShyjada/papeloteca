@@ -58,11 +58,32 @@ npx wrangler secret put SESSION_SECRET   # string aleatória longa
 npm run deploy                           # vite build + wrangler deploy
 ```
 
+O endereço fica **https://pedidos.papeloteca.workers.dev**: `pedidos` é o nome do Worker (`wrangler.jsonc`) e `papeloteca` é o subdomínio *workers.dev* da conta (*Workers & Pages → Account details → Subdomain*). Trocar o subdomínio muda o endereço de **todos** os Workers da conta.
+
 Depois, opcionalmente, ligue um domínio próprio em *Workers → Settings → Domains & Routes*.
 
 ## Dados iniciais
 
-A migração cria 6 etapas padrão (Novo pedido → Em análise → Aguardando cliente → Em produção → Revisão → Concluído) e um formulário “Briefing de projeto” em `/f/briefing`. Tudo é editável no painel.
+As migrações criam o fluxo de pedidos com orçamento e o formulário “Topo de bolo de papel” em `/f/briefing` (tema, ocasião, nome e idade, tipo de topo, elementos impressos, cores, acabamentos, formato e tamanho do bolo, referências, **data de entrega**, forma de receber e WhatsApp). O cliente não precisa dar nome ao pedido: o card no quadro recebe o título “<tema> · <nome do cliente>”. Tudo é editável no painel.
+
+Novo pedido → Montando orçamento → Orçamento em avaliação → Pedido aprovado → Pedido em produção → Aguardando retirada, e a coluna **Cancelados**.
+
+Na etapa *Orçamento em avaliação*, o pedido mostra **Aprovou** / **Reprovou**: aprovado vai para *Pedido aprovado*; reprovado vai para *Cancelados* (com “Desfazer”). Essas três etapas são marcadas pelo campo `role` da tabela `columns` (`quote_review`, `approved`, `canceled`), então podem ser renomeadas sem quebrar o fluxo.
+
+## Estoque
+
+Em `/estoque` o admin cadastra itens com foto (opcional) e escolhe o tipo:
+
+| Tipo | Campos | Conta mostrada |
+|---|---|---|
+| **Insumo** (papel, tinta, fita…) | quantidade total, quantos já foram usados, valor do pacote | custo por unidade, quanto resta e o valor do que sobrou; avisa “Acabando” com 20% ou menos |
+| **Bem durável** (impressora, guilhotina…) | quantidade, quantos usos já teve, valor, em quantos usos precisa se pagar | quanto cobrar por uso, quantos usos faltam para se pagar e quanto falta recuperar |
+
+O botão **+1 uso** em cada item registra o uso na hora (com “Desfazer”). As contas ficam em `stockMetrics()` (`src/shared/types.ts`), usadas pela API e pela tela. As fotos ficam no KV em `stock/<item>/…` e só o admin consegue abrir.
+
+## Tema claro e escuro
+
+No menu da conta (ícone de pessoa) o admin escolhe **Igual ao aparelho**, **Claro** ou **Escuro**. A escolha fica salva no aparelho (`localStorage`) e vale também para o formulário público aberto nele. Um script pequeno no `<head>` de `index.html` e `form.html` aplica o tema antes de desenhar a tela, sem piscar. As cores do modo escuro ficam em `:root[data-theme="dark"]` (`src/client/styles/tokens.css`); a lógica está em `src/client/lib/theme.ts`.
 
 ## Design system
 

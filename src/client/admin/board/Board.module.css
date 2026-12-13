@@ -229,3 +229,17 @@
 }
 .urlText { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); font-weight: 600; }
 .shareActions { display: flex; flex-direction: column; align-items: stretch; gap: var(--s-2); width: 100%; }
+
+/* Decisão do orçamento (etapa "Orçamento em avaliação") */
+.decision {
+  padding: var(--s-4) !important; border: 0 !important; border-radius: var(--m3-r-md);
+  background: color-mix(in srgb, var(--col-yellow) 12%, var(--surface));
+}
+.decision + .section { margin-top: var(--s-5); }
+.decisionTitle { margin: 0 0 var(--s-3); font-size: var(--fs-md); }
+.decisionActions { display: flex; gap: var(--s-2); }
+.decisionActions > * { flex: 1; }
+@media (min-width: 744px) {
+  .decision { border-radius: var(--r-md); border: 1px solid color-mix(in srgb, var(--col-yellow) 35%, var(--border)) !important; }
+  .decisionActions > * { flex: none; }
+}

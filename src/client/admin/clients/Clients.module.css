@@ -67,7 +67,8 @@
 .status[data-status="cooling"] { background: #fff4e0; color: #b45309; }
 .status[data-status="away"] { background: var(--error-soft); color: var(--error); }
 .status[data-status="none"] { background: var(--surface-subtle); color: var(--text-secondary); }
-@media (prefers-color-scheme: dark) { .status[data-status="cooling"] { background: #3a2a10; color: #f0c24b; } .statAway strong { color: #f0c24b; } }
+:global(:root[data-theme="dark"]) .status[data-status="cooling"] { background: #3a2a10; color: #f0c24b; }
+:global(:root[data-theme="dark"]) .statAway strong { color: #f0c24b; }
 
 /* Detalhe */
 .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-2); }

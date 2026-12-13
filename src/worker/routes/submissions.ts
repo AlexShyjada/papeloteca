@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "../env";
 import { HttpError, now, parseBody } from "../http";
 import { getSubmissionDetail, mapSubmissionSummary } from "../db";
+import { deleteFiles } from "../files";
 import { moveSchema, patchSubmissionSchema } from "../schemas";
 
 export const submissions = new Hono<AppEnv>();
@@ -66,7 +67,7 @@ submissions.post("/:id/move", async (c) => {
 submissions.delete("/:id", async (c) => {
   const id = c.req.param("id");
   const { results } = await c.env.DB.prepare("SELECT r2_key FROM uploads WHERE submission_id = ?").bind(id).all<{ r2_key: string }>();
-  await Promise.all(results.map((r) => c.env.FILES.delete(r.r2_key)));
+  if (results.length) await deleteFiles(c.env, results.map((r) => r.r2_key));
   const r = await c.env.DB.prepare("DELETE FROM submissions WHERE id = ?").bind(id).run();
   if (!r.meta.changes) throw new HttpError(404, "Pedido não encontrado.");
   return c.json({ ok: true });

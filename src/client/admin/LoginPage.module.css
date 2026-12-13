@@ -80,6 +80,4 @@
   .tagSub { margin-top: var(--s-3); color: #910836; font-size: var(--fs-sm); font-weight: 600; }
 }
 
-@media (prefers-color-scheme: dark) {
-  .page { background-image: radial-gradient(color-mix(in srgb, var(--brand) 16%, transparent) 1px, transparent 1.4px); }
-}
+:global(:root[data-theme="dark"]) .page { background-image: radial-gradient(color-mix(in srgb, var(--brand) 16%, transparent) 1px, transparent 1.4px); }

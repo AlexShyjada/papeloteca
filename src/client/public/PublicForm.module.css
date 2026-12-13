@@ -152,9 +152,7 @@
   background-image: radial-gradient(color-mix(in srgb, var(--brand) 22%, transparent) 1px, transparent 1.4px);
   background-size: 22px 22px;
 }
-@media (prefers-color-scheme: dark) {
-  .page, .stepPage { background-image: radial-gradient(color-mix(in srgb, var(--brand) 14%, transparent) 1px, transparent 1.4px); }
-}
+:global(:root[data-theme="dark"]) .page, :global(:root[data-theme="dark"]) .stepPage { background-image: radial-gradient(color-mix(in srgb, var(--brand) 14%, transparent) 1px, transparent 1.4px); }
 .stepTop { background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 
 /* Barra de progresso = fita washi que vai sendo colada, com um coração na ponta */
@@ -206,7 +204,7 @@
 }
 .letter { border-color: color-mix(in srgb, var(--brand) 40%, var(--border)); color: var(--brand-strong); background: color-mix(in srgb, var(--brand) 6%, var(--surface)); }
 .letterChoices > label:has(input:checked) .letter { background: var(--brand); border-color: var(--brand); color: #fff; }
-@media (prefers-color-scheme: dark) { .letter { color: var(--brand); } }
+:global(:root[data-theme="dark"]) .letter { color: var(--brand); }
 
 /* Abertura: texto + foto de materiais (no celular, a foto vira faixa) */
 .introStep { display: flex; flex-direction: column; gap: var(--s-5); }

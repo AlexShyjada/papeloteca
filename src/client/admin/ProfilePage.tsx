@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type LinkResult, USER_ROLE_LABELS } from "../../shared/types";
 import { api, errorMessage } from "../lib/api";
 import { isStandalone, useInstallPrompt } from "../lib/pwa";
+import { setThemePref, type ThemePref, useThemePref } from "../lib/theme";
 import { Button } from "../ui/Button";
 import { Field, Input } from "../ui/Field";
 import { Icon, type IconName } from "../ui/Icon";
@@ -51,6 +52,7 @@ export function ProfilePage() {
 
       <h2 className={s.groupTitle}>Aplicativo</h2>
       <div className={s.group}>
+        <ThemeRow />
         {!isStandalone() && (
           <button type="button" className={s.rowBtn} onClick={async () => { if (install) await install(); else setSheet("install"); }}>
             <Icon name="download" /><span>Instalar app</span>
@@ -64,6 +66,29 @@ export function ProfilePage() {
       {sheet === "email" && <EmailSheet currentEmail={me.email} onClose={() => setSheet(null)} />}
       {sheet === "password" && <PasswordSheet email={me.email} onClose={() => setSheet(null)} />}
       {sheet === "install" && <InstallHelp onClose={() => setSheet(null)} />}
+    </div>
+  );
+}
+
+const THEMES: { id: ThemePref; label: string; icon: IconName }[] = [
+  { id: "system", label: "Aparelho", icon: "monitor" },
+  { id: "light", label: "Claro", icon: "sun" },
+  { id: "dark", label: "Escuro", icon: "moon" },
+];
+
+/** Tema salvo neste aparelho; vale na hora. */
+function ThemeRow() {
+  const pref = useThemePref();
+  return (
+    <div className={s.themeRow}>
+      <span className={s.rowLabel} id="tema-label">Tema</span>
+      <div className={s.segmented} role="radiogroup" aria-labelledby="tema-label">
+        {THEMES.map((t) => (
+          <button key={t.id} type="button" role="radio" aria-checked={pref === t.id} onClick={() => setThemePref(t.id)}>
+            <Icon name={t.icon} size={16} />{t.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

@@ -6,19 +6,20 @@ import { type FormRow, getQuestions } from "../db";
 import { ipHash } from "../auth";
 import { publicSubmissionSchema } from "../schemas";
 import { briefingCopyEmail, sendEmail } from "../email";
+import { putFile } from "../files";
 
 const UPLOADS_PER_IP_PER_HOUR = 60;
 const SUBMISSIONS_PER_IP_PER_HOUR = 10;
 
 /** Confere a assinatura binária do arquivo (não confiamos só no Content-Type). */
-const MAGIC: Record<(typeof IMAGE_TYPES)[number], (b: Uint8Array) => boolean> = {
+export const MAGIC: Record<(typeof IMAGE_TYPES)[number], (b: Uint8Array) => boolean> = {
   "image/jpeg": (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
   "image/png": (b) => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47,
   "image/gif": (b) => b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46,
   "image/webp": (b) =>
     b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50,
 };
-const isImageType = (t: string): t is keyof typeof MAGIC => t in MAGIC;
+export const isImageType = (t: string): t is keyof typeof MAGIC => t in MAGIC;
 
 export const publicApi = new Hono<AppEnv>();
 
@@ -64,7 +65,7 @@ publicApi.post("/forms/:slug/uploads", async (c) => {
   let filename = "";
   try { filename = decodeURIComponent(c.req.header("x-filename") ?? "").slice(0, 200); } catch { /* nome inválido: ignora */ }
   const key = `uploads/${form.id}/${id}`;
-  await c.env.FILES.put(key, buf, { metadata: { contentType, filename } });
+  await putFile(c.env, key, buf);
   await c.env.DB.prepare(
     "INSERT INTO uploads (id, form_id, submission_id, r2_key, content_type, size, filename, ip_hash, created_at) VALUES (?,?,NULL,?,?,?,?,?,?)"
   ).bind(id, form.id, key, contentType, buf.byteLength, filename, hash, now()).run();
@@ -85,7 +86,6 @@ publicApi.post("/forms/:slug/submissions", async (c) => {
   if (!isEmail(body.client_email)) errors.client_email = "Informe um e-mail válido.";
   if (!isPhoneBR(body.client_phone)) errors.client_phone = "Informe um telefone com DDD.";
   if (body.client_cpf && !isCPF(body.client_cpf)) errors.client_cpf = "CPF inválido.";
-  if (!body.title) errors.title = "Dê um nome para o pedido.";
 
   const questions = await getQuestions(c.env, form.id);
   const answers: Answer[] = [];
@@ -165,6 +165,10 @@ publicApi.post("/forms/:slug/submissions", async (c) => {
   if (!firstColumn) throw new HttpError(500, "Nenhuma etapa configurada no quadro.");
   const minPos = await c.env.DB.prepare("SELECT COALESCE(MIN(position), 0) AS m FROM submissions WHERE column_id = ?").bind(firstColumn).first<number>("m");
 
+  // Título do card: o que o cliente mandou, ou a primeira resposta curta (ex.: tema da festa) + nome
+  const firstShort = answers.find((a) => a.type === "short_text" && typeof a.value === "string" && a.value)?.value as string | undefined;
+  const title = (body.title || `${firstShort || form.title} · ${body.client_name}`).slice(0, 200);
+
   const id = uuid();
   const t = now();
   // Cliente: um por e-mail; cada envio atualiza nome e telefone (e o CPF, se informado)
@@ -178,12 +182,12 @@ publicApi.post("/forms/:slug/submissions", async (c) => {
     c.env.DB.prepare(
       `INSERT INTO submissions (id, form_id, column_id, position, title, client_name, client_email, client_id, answers, notes, ip_hash, created_at, updated_at)
        VALUES (?,?,?,?,?,?,?,?,?,'',?,?,?)`
-    ).bind(id, form.id, firstColumn, (minPos ?? 0) - 1, body.title, body.client_name, email, clientId, JSON.stringify(answers), hash, t, t),
+    ).bind(id, form.id, firstColumn, (minPos ?? 0) - 1, title, body.client_name, email, clientId, JSON.stringify(answers), hash, t, t),
     ...uploadIds.map((uid) => c.env.DB.prepare("UPDATE uploads SET submission_id = ? WHERE id = ?").bind(id, uid)),
   ]);
   const message = form.success_message || "Briefing enviado com sucesso!";
   // Cópia do briefing para o cliente, em segundo plano (não atrasa a resposta)
-  const mail = briefingCopyEmail(new URL(c.req.url).origin, { formTitle: form.title, clientName: body.client_name, orderTitle: body.title, message, answers, endImage: form.end_image, createdAt: t });
+  const mail = briefingCopyEmail(new URL(c.req.url).origin, { formTitle: form.title, clientName: body.client_name, orderTitle: title, message, answers, endImage: form.end_image, createdAt: t });
   c.executionCtx.waitUntil(sendEmail(c.env, { to: email, toName: body.client_name, ...mail }));
   return c.json({ ok: true, message }, 201);
 });

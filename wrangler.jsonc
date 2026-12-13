@@ -1,5 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
+  // Endereço: https://pedidos.papeloteca.workers.dev (nome do Worker + subdomínio da conta "papeloteca")
   "name": "pedidos",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-11-01",
@@ -18,14 +19,13 @@
     {
       "binding": "DB",
       "database_name": "briefing",
-      "database_id": "d8d8a63f-0a14-403c-be60-5a80a80b826b",
+      "database_id": "13785af6-da5c-41f7-9775-aee550279d8a",
       "migrations_dir": "migrations"
     }
   ],
 
-  // Imagens enviadas pelos clientes: Workers KV (plano gratuito, sem cartão; criado com
-  // npx wrangler kv namespace create FILES). O R2 exigiria cartão cadastrado.
-  "kv_namespaces": [{ "binding": "FILES", "id": "999077d4435b445988e1f48ba2f0e45a" }],
+  // Imagens (envios dos clientes e fotos do estoque): npx wrangler kv namespace create FILES
+  "kv_namespaces": [{ "binding": "FILES", "id": "b89a50bdd2e4438cb5ed4be6621da64d" }],
 
   // Limpeza diária de imagens enviadas mas nunca vinculadas a um pedido
   "triggers": { "crons": ["17 3 * * *"] }

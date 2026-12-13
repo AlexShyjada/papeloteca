@@ -14,6 +14,8 @@ import { forms } from "./routes/forms";
 import { columns } from "./routes/columns";
 import { submissions } from "./routes/submissions";
 import { publicApi } from "./routes/public";
+import { stock } from "./routes/stock";
+import { deleteFiles, getFile } from "./files";
 
 const ORPHAN_UPLOAD_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -140,12 +142,16 @@ app.route("/api/public", publicApi);
 // ---------- Admin
 const admin = new Hono<AppEnv>();
 admin.use("*", requireUser);
-admin.use("*", async (c, next) => { await next(); c.header("cache-control", "no-store"); });
+admin.use("*", async (c, next) => {
+  await next();
+  if (!c.res.headers.has("cache-control")) c.header("cache-control", "no-store"); // fotos do estoque definem o próprio cache
+});
 admin.route("/forms", forms);
 admin.route("/columns", columns);
 admin.route("/submissions", submissions);
 admin.route("/users", users);
 admin.route("/clients", clients);
+admin.route("/stock", stock);
 app.route("/api", admin);
 
 // Imagens (somente admin)
@@ -153,7 +159,7 @@ app.get("/files/:id", requireUser, async (c) => {
   const row = await c.env.DB.prepare("SELECT * FROM uploads WHERE id = ?").bind(c.req.param("id"))
     .first<{ r2_key: string; content_type: string; size: number; filename: string }>();
   if (!row) throw new HttpError(404, "Arquivo não encontrado.");
-  const body = await c.env.FILES.get(row.r2_key, "stream");
+  const body = await getFile(c.env, row.r2_key);
   if (!body) throw new HttpError(404, "Arquivo não encontrado.");
   const filename = (row.filename || "imagem").replace(/[^\w.\- ]/g, "_");
   return new Response(body, {
@@ -175,7 +181,7 @@ async function cleanupOrphanUploads(env: Env) {
     "SELECT id, r2_key FROM uploads WHERE submission_id IS NULL AND created_at < ? LIMIT 100"
   ).bind(now() - ORPHAN_UPLOAD_TTL_MS).all<{ id: string; r2_key: string }>();
   if (!results.length) return;
-  await Promise.all(results.map((r) => env.FILES.delete(r.r2_key)));
+  await deleteFiles(env, results.map((r) => r.r2_key));
   await env.DB.batch(results.map((r) => env.DB.prepare("DELETE FROM uploads WHERE id = ?").bind(r.id)));
 }
 

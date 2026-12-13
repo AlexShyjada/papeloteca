@@ -125,6 +125,8 @@ function Detail({ data, columns, onMove }: { data: NonNullable<ReturnType<typeof
         </div>
       </section>
 
+      <QuoteDecision data={data} columns={columns} onMove={onMove} />
+
       <section className={s.section}>
         <Field label="Etapa">
           {(f) => (
@@ -181,4 +183,34 @@ function AnswerItem({ answer: a, files }: { answer: Answer; files: UploadFile[] 
   else if (a.type === "email") value = <dd><a href={`mailto:${a.value}`}>{String(a.value)}</a></dd>;
   else value = <dd>{linkify(String(a.value))}</dd>;
   return <div><dt>{a.label}</dt>{value}</div>;
+}
+
+/** Na etapa "Orçamento em avaliação": o cliente aprovou → "Pedido aprovado"; reprovou → "Cancelados". */
+function QuoteDecision({ data, columns, onMove }: { data: { id: string; column_id: string; title: string }; columns: Column[]; onMove: Props["onMove"] }) {
+  const confirm = useConfirm();
+  const current = columns.find((c) => c.id === data.column_id);
+  if (current?.role !== "quote_review") return null;
+  const approved = columns.find((c) => c.role === "approved");
+  const canceled = columns.find((c) => c.role === "canceled");
+  if (!approved && !canceled) return null;
+
+  async function reject() {
+    const ok = await confirm({
+      title: "Orçamento reprovado?",
+      message: `“${data.title}” vai para “${canceled!.name}”. Dá para desfazer logo em seguida.`,
+      confirmLabel: "Mover para cancelados",
+      danger: true,
+    });
+    if (ok) onMove(data.id, canceled!.id, 0);
+  }
+
+  return (
+    <section className={`${s.section} ${s.decision}`} aria-labelledby="quote-q">
+      <h3 id="quote-q" className={s.decisionTitle}>O cliente respondeu ao orçamento?</h3>
+      <div className={s.decisionActions}>
+        {canceled && <Button variant="outline" icon="thumbDown" onClick={reject}>Reprovou</Button>}
+        {approved && <Button icon="thumbUp" onClick={() => onMove(data.id, approved.id, 0)}>Aprovou</Button>}
+      </div>
+    </section>
+  );
 }

@@ -51,7 +51,7 @@
   .desktopOnly { display: inline; }
   .desktopOnlyFlex { display: inline-grid; }
 }
-@media (prefers-color-scheme: dark) and (min-width: 744px) { .rowIcon { color: var(--brand); } }
+@media (min-width: 744px) { :global(:root[data-theme="dark"]) .rowIcon { color: var(--brand); } }
 
 /* =====================================================================
    Editor de formulário (padrão Maze/Typeform): roteiro | edição | prévia
@@ -159,7 +159,7 @@ button.outlineItem:focus-visible { outline: 2px solid var(--text); outline-offse
 .typeOption small { font-size: var(--fs-xs); }
 .typeOption[data-active] { background: var(--surface-hover); }
 .typeOption[aria-selected="true"] > svg:first-child, .typeCheck { color: var(--brand-strong); }
-@media (prefers-color-scheme: dark) { .typeOption[aria-selected="true"] > svg:first-child, .typeCheck, .typeTrigger > svg:first-child { color: var(--brand); } }
+:global(:root[data-theme="dark"]) .typeOption[aria-selected="true"] > svg:first-child, :global(:root[data-theme="dark"]) .typeCheck, :global(:root[data-theme="dark"]) .typeTrigger > svg:first-child { color: var(--brand); }
 
 .choiceList { list-style: none; margin: 0 0 var(--s-1); padding: 0; display: flex; flex-direction: column; gap: var(--s-1); }
 .choiceItem { display: flex; align-items: center; gap: var(--s-2); }

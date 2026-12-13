@@ -15,8 +15,8 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const DRAFT_KEY = `briefing-draft:${slug}`;
 
 type Errors = Record<string, string>;
-type Contact = { client_name: string; client_email: string; client_phone: string; client_cpf: string; title: string };
-const EMPTY_CONTACT: Contact = { client_name: "", client_email: "", client_phone: "", client_cpf: "", title: "" };
+type Contact = { client_name: string; client_email: string; client_phone: string; client_cpf: string };
+const EMPTY_CONTACT: Contact = { client_name: "", client_email: "", client_phone: "", client_cpf: "" };
 /** Etapas: abertura → seus dados → uma pergunta por etapa. */
 type Step = { kind: "intro" } | { kind: "contact" } | { kind: "question"; q: Question; n: number };
 
@@ -177,7 +177,6 @@ function StepForm({ form, onDone }: { form: PublicFormData; onDone: (msg: string
       if (!EMAIL.test(contact.client_email.trim())) e.client_email = "Informe um e-mail válido.";
       if (!isPhoneBR(contact.client_phone)) e.client_phone = "Informe um telefone com DDD.";
       if (contact.client_cpf.trim() && !isCPF(contact.client_cpf)) e.client_cpf = "Confira o CPF (ou deixe em branco).";
-      if (!contact.title.trim()) e.title = "Dê um nome para o pedido.";
     }
     if (st.kind === "question") {
       const { q } = st;
@@ -280,7 +279,6 @@ function StepForm({ form, onDone }: { form: PublicFormData; onDone: (msg: string
             ["client_email", "E-mail", "email", "email", 200, "email", true],
             ["client_phone", "Telefone / WhatsApp com DDD", "tel", "tel", 16, "tel", true],
             ["client_cpf", "CPF (opcional)", "text", "off", 14, "numeric", false],
-            ["title", "Nome do pedido ou projeto", "text", "off", 200, undefined, true],
           ] as const).map(([key, label, type, autoComplete, max, inputMode, required]) => (
             <FloatingInput key={key} id={key} label={label} type={type} inputMode={inputMode}
               autoComplete={autoComplete} maxLength={max} required={required} value={contact[key]} error={errors[key]}

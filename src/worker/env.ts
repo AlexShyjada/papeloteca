@@ -1,6 +1,6 @@
 export interface Env {
   DB: D1Database;
-  /** Imagens enviadas pelos clientes (Workers KV: grátis e sem cartão; até 25 MB por arquivo). */
+  /** Imagens (Workers KV). */
   FILES: KVNamespace;
   ASSETS: Fetcher;
   /** Senha do primeiro acesso: com a tabela de usuários vazia, cria o primeiro administrador. */
