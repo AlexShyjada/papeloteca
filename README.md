@@ -58,6 +58,8 @@ npx wrangler secret put SESSION_SECRET   # string aleatória longa
 npm run deploy                           # vite build + wrangler deploy
 ```
 
+O endereço fica **https://pedidos.papeloteca.workers.dev**: `pedidos` é o nome do Worker (`wrangler.jsonc`) e `papeloteca` é o subdomínio *workers.dev* da conta (*Workers & Pages → Account details → Subdomain*). Trocar o subdomínio muda o endereço de **todos** os Workers da conta.
+
 Depois, opcionalmente, ligue um domínio próprio em *Workers → Settings → Domains & Routes*.
 
 ## Dados iniciais

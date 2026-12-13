@@ -1,6 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "papeloteca-briefing",
+  // Endereço: https://pedidos.papeloteca.workers.dev (nome do Worker + subdomínio da conta "papeloteca")
+  "name": "pedidos",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
