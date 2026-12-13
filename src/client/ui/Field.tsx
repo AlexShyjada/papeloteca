@@ -1,4 +1,4 @@
-import { type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes, forwardRef, useId } from "react";
+import { type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes, forwardRef, useId, useState } from "react";
 import { Icon } from "./Icon";
 import s from "./Field.module.css";
 
@@ -85,27 +85,44 @@ export function Select({ compact, className, ...p }: SelectHTMLAttributes<HTMLSe
   return <select className={cx(s.control, s.select, compact && s.compact, className)} {...p} />;
 }
 
-type FloatingProps = InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string };
+type FloatingProps = InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  error?: string;
+  /** Texto de ajuda sempre visível abaixo do campo (ex.: regra da senha). */
+  help?: string;
+  /** Em campos de senha: botão para mostrar/ocultar o que foi digitado. */
+  reveal?: boolean;
+};
 
 /** Campo com rótulo flutuante (estilo Airbnb). */
-export const FloatingInput = forwardRef<HTMLInputElement, FloatingProps>(function FloatingInput({ label, error, required, id: idProp, ...p }, ref) {
+export const FloatingInput = forwardRef<HTMLInputElement, FloatingProps>(function FloatingInput({ label, error, help, reveal, required, id: idProp, type, ...p }, ref) {
   const auto = useId();
   const id = idProp ?? auto;
+  const [shown, setShown] = useState(false);
+  const describedBy = [help && `${id}-help`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
   return (
     <div>
-      <div className={s.float}>
+      <div className={cx(s.float, reveal && s.hasReveal)}>
         <input
           ref={ref}
           id={id}
           className={s.control}
           placeholder=" "
+          type={reveal && shown ? "text" : type}
           required={required}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-error` : undefined}
+          aria-describedby={describedBy}
           {...p}
         />
         <label className={s.floatLabel} htmlFor={id}>{label}{required ? " *" : ""}</label>
+        {reveal && (
+          <button type="button" className={s.reveal} aria-pressed={shown} aria-controls={id} onClick={() => setShown((v) => !v)}
+            aria-label={shown ? "Ocultar senha" : "Mostrar senha"} title={shown ? "Ocultar senha" : "Mostrar senha"}>
+            <Icon name={shown ? "eyeOff" : "eye"} size={20} />
+          </button>
+        )}
       </div>
+      {help && <p className={s.floatHelp} id={`${id}-help`}>{help}</p>}
       {error && (
         <p className={s.error} id={`${id}-error`}>
           <Icon name="alert" size={16} />
@@ -135,4 +152,12 @@ export function Switch({ label, className, ...p }: Omit<InputHTMLAttributes<HTML
       <span>{label}</span>
     </label>
   );
+}
+
+/**
+ * Foco no primeiro campo com erro, depois que o React desenha os erros
+ * (logo após setErrors o campo ainda não tem aria-invalid).
+ */
+export function focusFirstInvalid(root: ParentNode | null | undefined) {
+  requestAnimationFrame(() => root?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus());
 }

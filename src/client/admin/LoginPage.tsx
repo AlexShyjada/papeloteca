@@ -2,9 +2,14 @@ import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "rea
 import type { InviteInfo, User } from "../../shared/types";
 import { api, errorMessage } from "../lib/api";
 import { Button, buttonClass } from "../ui/Button";
-import { FloatingInput } from "../ui/Field";
+import { FloatingInput, focusFirstInvalid } from "../ui/Field";
 import { Logo } from "../ui/Logo";
+import { Icon } from "../ui/Icon";
 import s from "./LoginPage.module.css";
+
+/** Regra de senha nova (igual à do servidor). */
+export const MIN_PASSWORD = 10;
+export const PASSWORD_RULE = "Pelo menos 10 caracteres. Uma frase fácil de lembrar funciona bem.";
 
 /**
  * Layout das telas de acesso. Identidade de papelaria criativa (insumos Mimo Crafts):
@@ -72,11 +77,12 @@ export function LoginPage({ onSuccess }: { onSuccess: (user: User, password: str
           value={email} error={errors.email} onChange={(e) => { setEmail(e.target.value); setErrors({}); }}
         />
         <FloatingInput
-          ref={passRef} id="password" type="password" label="Senha" autoComplete="current-password"
+          ref={passRef} id="password" type="password" label="Senha" reveal autoComplete="current-password"
           value={password} error={errors.password ?? errors.form} onChange={(e) => { setPassword(e.target.value); setErrors({}); }}
         />
         <Button type="submit" block loading={loading} className={s.submit}>Entrar</Button>
       </form>
+      <a className={s.link} href="/esqueci-senha">Esqueci minha senha</a>
     </AuthLayout>
   );
 }
@@ -96,11 +102,11 @@ export function ForcePasswordPage({ user, currentPassword, onDone, onCancel }: {
     const form = e.currentTarget;
     const errs: typeof errors = {};
     if (!current) errs.current = "Digite a senha temporária.";
-    if (next.length < 8) errs.next = "Use pelo menos 8 caracteres.";
+    if (next.length < MIN_PASSWORD) errs.next = `Use pelo menos ${MIN_PASSWORD} caracteres.`;
     else if (next === current) errs.next = "Escolha uma senha diferente da temporária.";
     if (!errs.next && confirm !== next) errs.confirm = "As senhas não são iguais.";
     setErrors(errs);
-    if (Object.keys(errs).length) return form.querySelector<HTMLInputElement>("[aria-invalid=true]")?.focus();
+    if (Object.keys(errs).length) return focusFirstInvalid(form);
     setLoading(true);
     try {
       const res = await api<{ user: User }>("/api/auth/password", { method: "POST", body: { current, next } });
@@ -122,9 +128,9 @@ export function ForcePasswordPage({ user, currentPassword, onDone, onCancel }: {
           <FloatingInput id="current" type="password" label="Senha temporária" autoComplete="current-password" autoFocus
             value={current} error={errors.current} onChange={(e) => { setCurrent(e.target.value); setErrors({}); }} />
         )}
-        <FloatingInput id="next" type="password" label="Nova senha (mín. 8 caracteres)" autoComplete="new-password" autoFocus={!!currentPassword}
+        <FloatingInput id="next" type="password" label="Nova senha" help={PASSWORD_RULE} reveal autoComplete="new-password" autoFocus={!!currentPassword}
           value={next} error={errors.next ?? (currentPassword ? errors.current : undefined)} onChange={(e) => { setNext(e.target.value); setErrors({}); }} />
-        <FloatingInput id="confirm" type="password" label="Confirmar nova senha" autoComplete="new-password"
+        <FloatingInput id="confirm" type="password" label="Confirmar nova senha" reveal autoComplete="new-password"
           value={confirm} error={errors.confirm} onChange={(e) => { setConfirm(e.target.value); setErrors({}); }} />
         <Button type="submit" block loading={loading} className={s.submit}>Salvar e entrar</Button>
       </form>
@@ -150,10 +156,10 @@ export function AcceptInvitePage({ token, onDone }: { token: string; onDone: (us
     e.preventDefault();
     const form = e.currentTarget;
     const errs: typeof errors = {};
-    if (next.length < 8) errs.next = "Use pelo menos 8 caracteres.";
+    if (next.length < MIN_PASSWORD) errs.next = `Use pelo menos ${MIN_PASSWORD} caracteres.`;
     else if (confirm !== next) errs.confirm = "As senhas não são iguais.";
     setErrors(errs);
-    if (Object.keys(errs).length) return form.querySelector<HTMLInputElement>("[aria-invalid=true]")?.focus();
+    if (Object.keys(errs).length) return focusFirstInvalid(form);
     setLoading(true);
     try {
       const res = await api<{ user: User }>(`/api/auth/invite/${encodeURIComponent(token)}`, { method: "POST", body: { password: next } });
@@ -184,9 +190,9 @@ export function AcceptInvitePage({ token, onDone }: { token: string; onDone: (us
       <form className="stack" onSubmit={submit} noValidate>
         <input type="email" autoComplete="username" value={info.email} readOnly hidden />
         <FloatingInput id="email-ro" label="E-mail" value={info.email} readOnly disabled />
-        <FloatingInput id="next" type="password" label="Nova senha (mín. 8 caracteres)" autoComplete="new-password" autoFocus
+        <FloatingInput id="next" type="password" label="Nova senha" help={PASSWORD_RULE} reveal autoComplete="new-password" autoFocus
           value={next} error={errors.next} onChange={(e) => { setNext(e.target.value); setErrors({}); }} />
-        <FloatingInput id="confirm" type="password" label="Confirmar senha" autoComplete="new-password"
+        <FloatingInput id="confirm" type="password" label="Confirmar senha" reveal autoComplete="new-password"
           value={confirm} error={errors.confirm ?? errors.form} onChange={(e) => { setConfirm(e.target.value); setErrors({}); }} />
         <Button type="submit" block loading={loading} className={s.submit}>{info.kind === "password" ? "Salvar nova senha" : "Criar senha e entrar"}</Button>
       </form>
@@ -209,6 +215,124 @@ export function ConfirmEmailPage({ token }: { token: string }) {
       <h1>{state.email ? "E-mail confirmado" : "Link indisponível"}</h1>
       <p className={s.sub}>{state.email ? <>A partir de agora você entra com <strong>{state.email}</strong>.</> : state.error}</p>
       <a className={buttonClass({ block: true })} href={state.email ? "/perfil" : "/"}>Ir para o painel</a>
+    </AuthLayout>
+  );
+}
+
+/** "Esqueci minha senha": pede o e-mail e responde sempre igual (não revela quem tem conta). */
+export function ForgotPasswordPage() {
+  const [email, setEmail] = useState(() => new URLSearchParams(location.search).get("email") ?? "");
+  const [error, setError] = useState("");
+  const [sent, setSent] = useState("");
+  const [loading, setLoading] = useState(false);
+  const ref = useRef<HTMLInputElement>(null);
+  const doneRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => { if (sent) doneRef.current?.focus(); }, [sent]);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) { setError("Digite um e-mail válido."); return ref.current?.focus(); }
+    setLoading(true);
+    try {
+      const r = await api<{ message: string }>("/api/auth/password-reset/forgot", { method: "POST", body: { email: email.trim() } });
+      setSent(r.message);
+    } catch (ex) {
+      setError(errorMessage(ex));
+      ref.current?.focus();
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (sent) {
+    return (
+      <AuthLayout>
+        <span className={s.doneIcon} aria-hidden="true"><Icon name="mail" size={28} /></span>
+        <h1 ref={doneRef} tabIndex={-1}>Confira seu e-mail</h1>
+        <p className={s.sub} role="status">{sent}</p>
+        <p className={s.hint}>Não chegou? Veja a caixa de spam ou peça de novo em alguns minutos.</p>
+        <a className={buttonClass({ block: true, variant: "outline" })} href="/">Voltar para o login</a>
+      </AuthLayout>
+    );
+  }
+
+  return (
+    <AuthLayout>
+      <h1>Esqueceu a senha?</h1>
+      <p className={s.sub}>Digite o e-mail da sua conta. Vamos enviar um link para você criar uma senha nova.</p>
+      <form className="stack" onSubmit={submit} noValidate>
+        <FloatingInput ref={ref} id="email" type="email" label="E-mail" autoComplete="username" inputMode="email" autoFocus
+          value={email} error={error} onChange={(e) => { setEmail(e.target.value); setError(""); }} />
+        <Button type="submit" block loading={loading} className={s.submit}>Enviar link</Button>
+      </form>
+      <a className={s.link} href="/">Voltar para o login</a>
+    </AuthLayout>
+  );
+}
+
+/** Link do e-mail: /redefinir-senha#token=… (o token fica no fragmento e sai da barra de endereço ao abrir). */
+export function ResetPasswordPage({ onDone }: { onDone: (user: User) => void }) {
+  const [token] = useState(() => new URLSearchParams(location.hash.slice(1)).get("token") ?? "");
+  const [state, setState] = useState<{ email?: string; gone?: string } | null>(null);
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [errors, setErrors] = useState<{ next?: string; confirm?: string; form?: string }>({});
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    history.replaceState(null, "", "/redefinir-senha"); // tira o token da barra de endereço e do histórico
+    if (!token) return setState({ gone: "Este link está incompleto. Peça outro para criar a sua senha nova." });
+    api<{ email: string }>("/api/auth/password-reset/check", { method: "POST", body: { token } })
+      .then((r) => setState({ email: r.email }))
+      .catch((e) => setState({ gone: errorMessage(e) }));
+  }, [token]);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const errs: typeof errors = {};
+    if (next.length < MIN_PASSWORD) errs.next = `Use pelo menos ${MIN_PASSWORD} caracteres.`;
+    else if (confirm !== next) errs.confirm = "As senhas não são iguais.";
+    setErrors(errs);
+    if (Object.keys(errs).length) return focusFirstInvalid(form);
+    setLoading(true);
+    try {
+      const r = await api<{ user: User }>("/api/auth/password-reset/reset", { method: "POST", body: { token, password: next } });
+      sessionStorage.setItem("papeloteca:aviso", "Senha alterada");
+      history.replaceState(null, "", "/");
+      onDone(r.user);
+    } catch (ex) {
+      const msg = errorMessage(ex);
+      if (/expirou|usado/i.test(msg)) setState({ gone: msg });
+      else { setErrors({ next: msg }); form.querySelector<HTMLInputElement>("#next")?.focus(); }
+      setLoading(false);
+    }
+  }
+
+  if (!state) return <AuthLayout><p className={s.sub} role="status">Conferindo o link…</p></AuthLayout>;
+  if (state.gone) {
+    return (
+      <AuthLayout>
+        <h1>Link indisponível</h1>
+        <p className={s.sub}>{state.gone}</p>
+        <a className={buttonClass({ block: true })} href="/esqueci-senha">Pedir outro link</a>
+        <a className={s.link} href="/">Voltar para o login</a>
+      </AuthLayout>
+    );
+  }
+  return (
+    <AuthLayout>
+      <h1>Crie uma senha nova</h1>
+      <p className={s.sub}>Para a conta <strong>{state.email}</strong>. Depois disso, os outros aparelhos conectados saem da conta.</p>
+      <form className="stack" onSubmit={submit} noValidate>
+        <input type="email" autoComplete="username" value={state.email} readOnly hidden />
+        <FloatingInput id="next" type="password" label="Nova senha" help={PASSWORD_RULE} reveal autoComplete="new-password" autoFocus
+          value={next} error={errors.next} onChange={(e) => { setNext(e.target.value); setErrors({}); }} />
+        <FloatingInput id="confirm" type="password" label="Confirmar nova senha" reveal autoComplete="new-password"
+          value={confirm} error={errors.confirm} onChange={(e) => { setConfirm(e.target.value); setErrors({}); }} />
+        <Button type="submit" block loading={loading} className={s.submit}>Salvar nova senha</Button>
+      </form>
     </AuthLayout>
   );
 }

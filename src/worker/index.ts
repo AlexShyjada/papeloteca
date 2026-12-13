@@ -15,6 +15,7 @@ import { columns } from "./routes/columns";
 import { submissions } from "./routes/submissions";
 import { publicApi } from "./routes/public";
 import { stock } from "./routes/stock";
+import { passwordReset } from "./routes/passwordReset";
 import { deleteFiles, getFile } from "./files";
 
 const ORPHAN_UPLOAD_TTL_MS = 24 * 60 * 60 * 1000;
@@ -80,6 +81,9 @@ app.post("/api/auth/invite/:token", async (c) => {
   await refreshSession(c, row.id);
   return c.json({ user: { ...toUser(row), must_change_password: false } });
 });
+// "Esqueci minha senha" (público)
+app.route("/api/auth/password-reset", passwordReset);
+
 // ---------- Perfil (o próprio usuário)
 app.patch("/api/auth/profile", requireUser, async (c) => {
   const { name } = await parseBody(c, profileSchema);

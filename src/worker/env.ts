@@ -10,6 +10,8 @@ export interface Env {
   /** E-mails (Brevo): chave da API e remetente verificado. Opcionais. */
   BREVO_API_KEY?: string;
   EMAIL_FROM?: string;
+  /** Mesmo que EMAIL_FROM (nome alternativo aceito). */
+  MAIL_FROM?: string;
   EMAIL_FROM_NAME?: string;
 }
 

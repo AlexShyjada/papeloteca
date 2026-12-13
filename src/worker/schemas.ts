@@ -14,9 +14,12 @@ export const clientPatchSchema = z.object({
   notes: text(4000).optional(),
 });
 
-export const acceptInviteSchema = z.object({
-  password: z.string().min(8, "A senha precisa ter pelo menos 8 caracteres.").max(200, "Senha longa demais."),
-});
+/** Regra única de senha nova: pelo menos 10 caracteres (uma frase fácil de lembrar funciona bem). */
+const newPassword = z.string().min(10, "A senha precisa ter pelo menos 10 caracteres.").max(200, "Senha longa demais.");
+export const acceptInviteSchema = z.object({ password: newPassword });
+export const forgotSchema = z.object({ email });
+export const resetTokenSchema = z.object({ token: z.string().min(20).max(100) });
+export const resetPasswordSchema = z.object({ token: z.string().min(20).max(100), password: newPassword });
 
 export const loginSchema = z.object({ email, password: z.string().min(1, "Digite a senha.").max(200) });
 export const userCreateSchema = z.object({ name: text(80).min(1, "Digite o nome."), email, role });
@@ -25,7 +28,7 @@ export const profileSchema = z.object({ name: text(80).min(1, "Digite o nome.") 
 export const emailChangeSchema = z.object({ email, password: z.string().min(1, "Digite a sua senha.").max(200) });
 export const changePasswordSchema = z.object({
   current: z.string().min(1, "Digite a senha atual."),
-  next: z.string().min(8, "A nova senha precisa ter pelo menos 8 caracteres.").max(200, "Senha longa demais."),
+  next: newPassword,
 });
 
 export const questionSchema = z

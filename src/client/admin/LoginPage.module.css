@@ -81,3 +81,8 @@
 }
 
 :global(:root[data-theme="dark"]) .page { background-image: radial-gradient(color-mix(in srgb, var(--brand) 16%, transparent) 1px, transparent 1.4px); }
+
+/* Confirmação de envio do link */
+.doneIcon { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: var(--s-3); border-radius: 50%; background: color-mix(in srgb, var(--brand) 12%, var(--surface)); color: var(--brand-text); }
+.box h1:focus { outline: none; }
+.box .link { display: block; width: fit-content; margin: var(--s-4) auto 0; }

@@ -8,6 +8,7 @@ import { ShareSheet } from "./board/ShareSheet";
 import { Logo } from "../ui/Logo";
 import { Sheet } from "../ui/Sheet";
 import { useMe } from "./queries";
+import { useToast } from "../ui/Toast";
 import { USER_ROLE_LABELS } from "../../shared/types";
 import s from "./Shell.module.css";
 
@@ -29,6 +30,13 @@ export function Shell() {
   const handle = (matches.at(-1)?.handle ?? {}) as Handle;
   const location = useLocation();
   const online = useOnline();
+  const toast = useToast();
+
+  // Aviso deixado por uma tela pública antes de entrar (ex.: "Senha alterada")
+  useEffect(() => {
+    const msg = sessionStorage.getItem("papeloteca:aviso");
+    if (msg) { sessionStorage.removeItem("papeloteca:aviso"); toast(msg); }
+  }, [toast]);
   const [scrolled, setScrolled] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
 

@@ -5,10 +5,11 @@ import type { Env } from "./env";
  * Envio de e-mails transacionais pela API do Brevo (plano gratuito: 300 e-mails/dia).
  * Configuração (segredos do Worker):
  *   BREVO_API_KEY  — chave criada em Brevo → SMTP & API → API Keys
- *   EMAIL_FROM     — e-mail remetente verificado em Brevo → Senders
+ *   EMAIL_FROM     — e-mail remetente verificado em Brevo → Senders (MAIL_FROM também é aceito)
  * Sem esses segredos, nada é enviado (sendEmail devolve false) e o sistema segue funcionando.
  */
-export const emailConfigured = (env: Env) => !!(env.BREVO_API_KEY && env.EMAIL_FROM);
+const mailFrom = (env: Env) => env.EMAIL_FROM || env.MAIL_FROM;
+export const emailConfigured = (env: Env) => !!(env.BREVO_API_KEY && mailFrom(env));
 
 export async function sendEmail(env: Env, msg: { to: string; toName?: string; subject: string; html: string; text: string }) {
   if (!emailConfigured(env)) return false;
@@ -17,7 +18,7 @@ export async function sendEmail(env: Env, msg: { to: string; toName?: string; su
       method: "POST",
       headers: { "api-key": env.BREVO_API_KEY!, "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify({
-        sender: { email: env.EMAIL_FROM, name: env.EMAIL_FROM_NAME || "Papeloteca" },
+        sender: { email: mailFrom(env), name: env.EMAIL_FROM_NAME || "Papeloteca" },
         to: [{ email: msg.to, ...(msg.toName ? { name: msg.toName } : {}) }],
         subject: msg.subject,
         htmlContent: msg.html,
@@ -177,5 +178,17 @@ export function emailChangedNotice(origin: string, name: string, newEmail: strin
 <p style="margin:0">A partir de agora você entra no painel da Papeloteca com <strong style="white-space:nowrap">${esc(newEmail)}</strong>.</p>`;
   const html = layout({ origin, title: subject, body, preheader: `Novo e-mail de acesso: ${newEmail}`, footnote: "Não foi você? Fale com quem administra o painel." });
   const text = `Olá, ${name}!\n\nSeu e-mail de acesso à Papeloteca agora é ${newEmail}.\nNão foi você? Fale com quem administra o painel.\nPapeloteca`;
+  return { subject, html, text };
+}
+
+/** "Esqueci minha senha": link de 30 minutos para criar uma senha nova. */
+export function passwordResetEmail(origin: string, name: string, link: string) {
+  const subject = "Crie uma nova senha da Papeloteca";
+  const body = `${h1(`Nova senha, ${firstName(name)}`)}
+<p style="margin:0">Recebemos um pedido para redefinir a sua senha. Toque no botão para criar uma nova.</p>
+${button(link, "Criar nova senha")}
+${small(`O link vale por 30 minutos e só pode ser usado uma vez. Botão não abriu? <a href="${link}" style="color:${C.strong};font-weight:700">Use este link</a>.`)}`;
+  const html = layout({ origin, title: subject, body, preheader: "Crie uma nova senha. O link vale por 30 minutos.", footnote: "Se não foi você, ignore este e-mail: sua senha continua a mesma." });
+  const text = `Olá, ${name}!\n\nPara criar uma nova senha da Papeloteca, abra este link (vale por 30 minutos e só pode ser usado uma vez):\n${link}\n\nSe não foi você, ignore este e-mail: sua senha continua a mesma.\nPapeloteca`;
   return { subject, html, text };
 }

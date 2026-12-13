@@ -1,16 +1,17 @@
 import { type FormEvent, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { type LinkResult, USER_ROLE_LABELS } from "../../shared/types";
+import { type LinkResult, type User, USER_ROLE_LABELS } from "../../shared/types";
 import { api, errorMessage } from "../lib/api";
 import { isStandalone, useInstallPrompt } from "../lib/pwa";
 import { setThemePref, type ThemePref, useThemePref } from "../lib/theme";
 import { Button } from "../ui/Button";
-import { Field, Input } from "../ui/Field";
+import { Field, FloatingInput, focusFirstInvalid, Input } from "../ui/Field";
 import { Icon, type IconName } from "../ui/Icon";
 import { Sheet } from "../ui/Sheet";
 import { useToast } from "../ui/Toast";
 import { initials, InstallHelp, PageHeader } from "./Shell";
-import { setSession, useEmailChange, useMe, usePasswordLink, useUpdateProfile } from "./queries";
+import { MIN_PASSWORD, PASSWORD_RULE } from "./LoginPage";
+import { qk, setSession, useEmailChange, useMe, usePasswordLink, useUpdateProfile } from "./queries";
 import s from "./Profile.module.css";
 
 /** Perfil do próprio usuário: nome (direto), e-mail e senha (confirmados por e-mail), instalar app e sair. */
@@ -47,7 +48,7 @@ export function ProfilePage() {
           <Row icon="user" label="Nome" value={me.name} action="Editar" onAction={() => setEditingName(true)} />
         )}
         <Row icon="mail" label="E-mail" value={me.email} action="Alterar" onAction={() => setSheet("email")} />
-        <Row icon="lock" label="Senha" value="••••••••" action="Alterar" onAction={() => setSheet("password")} />
+        <Row icon="lock" label="Senha e segurança" value="Trocar senha e e-mail de recuperação" action="Abrir" onAction={() => setSheet("password")} />
       </div>
 
       <h2 className={s.groupTitle}>Aplicativo</h2>
@@ -161,7 +162,7 @@ function EmailSheet({ currentEmail, onClose }: { currentEmail: string; onClose: 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) errs.email = "Digite um e-mail válido.";
     if (!password) errs.password = "Digite a sua senha.";
     setErrors(errs);
-    if (Object.keys(errs).length) return form.querySelector<HTMLInputElement>("[aria-invalid=true]")?.focus();
+    if (Object.keys(errs).length) return focusFirstInvalid(form);
     change.mutate({ email: email.trim(), password }, {
       onSuccess: setResult,
       onError: (ex) => { const msg = errorMessage(ex); setErrors(/senha/i.test(msg) ? { password: msg } : { email: msg }); },
@@ -201,33 +202,85 @@ function EmailSheet({ currentEmail, onClose }: { currentEmail: string; onClose: 
   );
 }
 
+/** Senha e segurança: e-mail de recuperação, troca com a senha atual e, se ela foi esquecida, link por e-mail. */
 function PasswordSheet({ email, onClose }: { email: string; onClose: () => void }) {
-  const [result, setResult] = useState<LinkResult | null>(null);
-  const [error, setError] = useState("");
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [errors, setErrors] = useState<{ current?: string; next?: string; confirm?: string }>({});
+  const [saving, setSaving] = useState(false);
+  const [linkResult, setLinkResult] = useState<LinkResult | null>(null);
   const send = usePasswordLink();
+  const formId = "password-change";
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const dialog = form.closest("dialog");
+    const errs: typeof errors = {};
+    if (!current) errs.current = "Digite a senha atual.";
+    if (next.length < MIN_PASSWORD) errs.next = `Use pelo menos ${MIN_PASSWORD} caracteres.`;
+    else if (confirm !== next) errs.confirm = "As senhas não são iguais.";
+    setErrors(errs);
+    if (Object.keys(errs).length) return focusFirstInvalid(form);
+    setSaving(true);
+    try {
+      const r = await api<{ user: User }>("/api/auth/password", { method: "POST", body: { current, next } });
+      qc.setQueryData(qk.me, r.user);
+      dialog?.close();
+      toast("Senha alterada");
+    } catch (ex) {
+      const msg = errorMessage(ex);
+      setErrors(/atual/i.test(msg) ? { current: msg } : { next: msg });
+      form.querySelector<HTMLInputElement>(/atual/i.test(msg) ? "#pw-current" : "#pw-next")?.focus();
+      setSaving(false);
+    }
+  }
+
   return (
     <Sheet
       variant="sheet"
-      title="Alterar senha"
+      title="Senha e segurança"
       onClose={onClose}
-      footer={result ? (
+      footer={linkResult ? (
         <Button variant="dark" onClick={(e) => e.currentTarget.closest("dialog")?.close()}>Entendi</Button>
       ) : (
         <>
           <Button variant="link" onClick={(e) => e.currentTarget.closest("dialog")?.close()}>Cancelar</Button>
-          <Button variant="dark" loading={send.isPending} onClick={() => send.mutate(undefined, { onSuccess: setResult, onError: (ex) => setError(errorMessage(ex)) })}>
-            Enviar link
-          </Button>
+          <Button variant="dark" type="submit" form={formId} loading={saving}>Trocar senha</Button>
         </>
       )}
     >
-      {result ? (
-        <Sent to={email} result={result} text="Abra-o para criar a nova senha. O link vale por 1 hora." />
+      {linkResult ? (
+        <Sent to={email} result={linkResult} text="Abra-o para criar a nova senha. O link vale por 1 hora." />
       ) : (
         <div className="stack">
-          <p>Para sua segurança, a troca é confirmada por e-mail. Vamos enviar um link para <strong>{email}</strong>.</p>
-          <p className="muted small">Sua senha atual continua valendo até você criar a nova.</p>
-          {error && <p className={s.error} role="alert"><Icon name="alert" size={16} />{error}</p>}
+          <div className={s.recovery}>
+            <Icon name="mail" />
+            <div>
+              <span className={s.rowLabel}>E-mail de recuperação</span>
+              <strong>{email}</strong>
+              <span className="muted small">Links para criar uma senha nova chegam aqui.</span>
+            </div>
+          </div>
+          <form id={formId} className="stack" onSubmit={submit} noValidate>
+            <input type="email" autoComplete="username" value={email} readOnly hidden />
+            <FloatingInput id="pw-current" type="password" label="Senha atual" reveal autoComplete="current-password" autoFocus
+              value={current} error={errors.current} onChange={(e) => { setCurrent(e.target.value); setErrors({}); }} />
+            <FloatingInput id="pw-next" type="password" label="Nova senha" help={PASSWORD_RULE} reveal autoComplete="new-password"
+              value={next} error={errors.next} onChange={(e) => { setNext(e.target.value); setErrors({}); }} />
+            <FloatingInput id="pw-confirm" type="password" label="Confirmar nova senha" reveal autoComplete="new-password"
+              value={confirm} error={errors.confirm} onChange={(e) => { setConfirm(e.target.value); setErrors({}); }} />
+          </form>
+          <p className="muted small">
+            Esqueceu a senha atual?{" "}
+            <button type="button" className={s.inlineLink} disabled={send.isPending}
+              onClick={() => send.mutate(undefined, { onSuccess: setLinkResult, onError: (ex) => toast(errorMessage(ex), { type: "error" }) })}>
+              Receber um link por e-mail
+            </button>
+          </p>
         </div>
       )}
     </Sheet>

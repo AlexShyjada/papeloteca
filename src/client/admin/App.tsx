@@ -8,7 +8,7 @@ import { ConfirmProvider } from "../ui/Confirm";
 import { ErrorState } from "../ui/Feedback";
 import { Spinner } from "../ui/Button";
 import { qk, setSession, useMe } from "./queries";
-import { AcceptInvitePage, ConfirmEmailPage, ForcePasswordPage, LoginPage } from "./LoginPage";
+import { AcceptInvitePage, ConfirmEmailPage, ForcePasswordPage, ForgotPasswordPage, LoginPage, ResetPasswordPage } from "./LoginPage";
 import { ProfilePage } from "./ProfilePage";
 import { UsersPage } from "./users/UsersPage";
 import { ClientsPage } from "./clients/ClientsPage";
@@ -51,6 +51,9 @@ function AuthGate() {
   if (invite) return <AcceptInvitePage token={invite[1]} onDone={(user) => setSession(qc, user)} />;
   const confirmEmail = location.pathname.match(/^\/confirmar-email\/([\w-]+)/);
   if (confirmEmail) return <ConfirmEmailPage token={confirmEmail[1]} />;
+  // "Esqueci minha senha": telas públicas, fora da tela de login
+  if (location.pathname === "/esqueci-senha") return <ForgotPasswordPage />;
+  if (location.pathname === "/redefinir-senha") return <ResetPasswordPage onDone={(user) => setSession(qc, user)} />;
 
   if (me.isPending) return <div style={{ display: "grid", placeItems: "center", minHeight: "100dvh" }}><Spinner label="Carregando" /></div>;
   if (me.isError) return <ErrorState error={me.error} onRetry={() => me.refetch()} />;

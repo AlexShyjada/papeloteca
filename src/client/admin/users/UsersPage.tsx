@@ -5,7 +5,7 @@ import { Button, buttonClass, IconButton, TopAction } from "../../ui/Button";
 import { Badge } from "../../ui/Chip";
 import { useConfirm } from "../../ui/Confirm";
 import { ErrorState, Skeleton } from "../../ui/Feedback";
-import { Choice, choicesClass, Field, Input } from "../../ui/Field";
+import { Choice, choicesClass, Field, focusFirstInvalid, Input } from "../../ui/Field";
 import { Icon } from "../../ui/Icon";
 import { Sheet } from "../../ui/Sheet";
 import { useToast } from "../../ui/Toast";
@@ -107,7 +107,7 @@ function UserSheet({ user, isSelf, onClose, onCreated }: { user: User | null; is
     if (!name.trim()) errs.name = "Digite o nome.";
     if (!user && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) errs.email = "Digite um e-mail válido.";
     setErrors(errs);
-    if (Object.keys(errs).length) return dialog?.querySelector<HTMLInputElement>("[aria-invalid=true]")?.focus();
+    if (Object.keys(errs).length) return focusFirstInvalid(dialog);
     const fail = (ex: Error) => {
       const msg = errorMessage(ex);
       setErrors(/e-mail/i.test(msg) ? { email: msg } : { form: msg });
