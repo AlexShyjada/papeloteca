@@ -1,6 +1,7 @@
 export interface Env {
   DB: D1Database;
-  BUCKET: R2Bucket;
+  /** Imagens (Workers KV). */
+  FILES: KVNamespace;
   ASSETS: Fetcher;
   ADMIN_PASSWORD: string;
   SESSION_SECRET?: string;

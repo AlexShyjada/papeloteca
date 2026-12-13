@@ -10,7 +10,7 @@ Sistema de briefing estilo Google Forms + kanban de pedidos, 100% na Cloudflare.
 
 - **Front-end:** React 19 + TypeScript, Vite, React Router 7, TanStack Query (atualizações otimistas), dnd-kit (arrastar com mouse, toque e teclado), CSS Modules.
 - **API:** Hono + Zod (mensagens de validação em pt-BR), rodando num Cloudflare Worker.
-- **Dados:** D1 (SQLite) e R2 (imagens).
+- **Dados:** D1 (SQLite) e Workers KV (imagens).
 
 ## Arquitetura
 
@@ -21,18 +21,18 @@ Sistema de briefing estilo Google Forms + kanban de pedidos, 100% na Cloudflare.
 | `src/client/public/` | Workers Static Assets | Formulário público do cliente (bundle separado e leve, ~5 KB gzip) |
 | `src/shared/` | — | Tipos compartilhados entre front-end e API |
 | `migrations/` | D1 (SQLite) | formulários, perguntas, etapas, pedidos, metadados de upload |
-| imagens | R2 | arquivos enviados pelos clientes (privados, servidos só ao admin logado) |
+| imagens | Workers KV | arquivos enviados pelos clientes (privados, servidos só ao admin logado) |
 | cron diário | Cron Triggers | apaga imagens enviadas que nunca viraram pedido (> 24 h) |
 
 ### Como funciona o upload de imagens
 
 1. O cliente escolhe as imagens; o navegador **redimensiona/comprime** fotos grandes (máx. 2400 px, JPEG/WebP 85%), o que acelera o envio no 4G.
 2. Cada imagem é enviada imediatamente (com barra de progresso) para `POST /api/public/forms/:slug/uploads`.
-3. O Worker valida **tipo e assinatura binária** (JPG, PNG, WebP, GIF), tamanho (≤ 10 MB) e limite por IP, e grava no **R2**. Retorna um id.
+3. O Worker valida **tipo e assinatura binária** (JPG, PNG, WebP, GIF), tamanho (≤ 10 MB) e limite por IP, e grava no **Workers KV**. Retorna um id.
 4. Ao enviar o formulário, os ids são vinculados ao pedido. Imagens órfãs são apagadas pelo cron.
 5. No painel, as imagens são servidas por `/files/:id`, apenas com sessão de admin.
 
-> Na escala de um estúdio, isso cabe com folga no plano gratuito do R2 (10 GB, sem custo de saída).
+> Na escala de um estúdio, isso cabe no plano gratuito do Workers KV (1 GB, 1.000 gravações por dia). O KV não precisa ser ativado no painel, como o R2.
 
 ## Rodar localmente
 
@@ -44,14 +44,14 @@ npm run dev                      # http://localhost:5173  (formulário: /f/brief
 npm run typecheck                # front-end e Worker
 ```
 
-O `npm run dev` usa o plugin da Cloudflare para Vite: o Worker, o D1 e o R2 rodam localmente (Miniflare) com hot reload do React.
+O `npm run dev` usa o plugin da Cloudflare para Vite: o Worker, o D1 e o KV rodam localmente (Miniflare) com hot reload do React.
 
 ## Publicar na Cloudflare
 
 ```bash
 npx wrangler login
 npx wrangler d1 create briefing          # copie o database_id para wrangler.jsonc
-npx wrangler r2 bucket create briefing-uploads
+npx wrangler kv namespace create FILES   # copie o id para wrangler.jsonc (imagens)
 npm run db:migrate:remote
 npx wrangler secret put ADMIN_PASSWORD
 npx wrangler secret put SESSION_SECRET   # string aleatória longa
@@ -79,7 +79,7 @@ Em `/estoque` o admin cadastra itens com foto (opcional) e escolhe o tipo:
 | **Insumo** (papel, tinta, fita…) | quantidade total, quantos já foram usados, valor do pacote | custo por unidade, quanto resta e o valor do que sobrou; avisa “Acabando” com 20% ou menos |
 | **Bem durável** (impressora, guilhotina…) | quantidade, quantos usos já teve, valor, em quantos usos precisa se pagar | quanto cobrar por uso, quantos usos faltam para se pagar e quanto falta recuperar |
 
-O botão **+1 uso** em cada item registra o uso na hora (com “Desfazer”). As contas ficam em `stockMetrics()` (`src/shared/types.ts`), usadas pela API e pela tela. As fotos ficam no R2 em `stock/<item>/…` e só o admin consegue abrir.
+O botão **+1 uso** em cada item registra o uso na hora (com “Desfazer”). As contas ficam em `stockMetrics()` (`src/shared/types.ts`), usadas pela API e pela tela. As fotos ficam no KV em `stock/<item>/…` e só o admin consegue abrir.
 
 ## Tema claro e escuro
 

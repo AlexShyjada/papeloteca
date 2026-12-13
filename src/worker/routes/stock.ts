@@ -4,6 +4,7 @@ import type { AppEnv } from "../env";
 import { HttpError, now, parseBody, uuid } from "../http";
 import { stockItemSchema, stockUseSchema } from "../schemas";
 import { isImageType, MAGIC } from "./public";
+import { deleteFiles, getFile, putFile } from "../files";
 
 type Row = Omit<StockItem, "has_photo"> & { photo_key: string | null; photo_type: string | null; photo_size: number | null };
 
@@ -59,7 +60,7 @@ stock.post("/:id/use", async (c) => {
 stock.delete("/:id", async (c) => {
   const row = await getRow(c, c.req.param("id"));
   await c.env.DB.prepare("DELETE FROM stock_items WHERE id = ?").bind(row.id).run();
-  if (row.photo_key) await c.env.BUCKET.delete(row.photo_key);
+  if (row.photo_key) await deleteFiles(c.env, [row.photo_key]);
   return c.json({ ok: true });
 });
 
@@ -74,16 +75,16 @@ stock.put("/:id/photo", async (c) => {
   if (buf.byteLength > MAX_UPLOAD_BYTES) throw new HttpError(413, "Imagem maior que 10 MB.");
   if (!MAGIC[contentType](buf)) throw new HttpError(415, "O conteúdo do arquivo não corresponde a uma imagem válida.");
   const key = `stock/${row.id}/${uuid()}`;
-  await c.env.BUCKET.put(key, buf, { httpMetadata: { contentType } });
+  await putFile(c.env, key, buf);
   await c.env.DB.prepare("UPDATE stock_items SET photo_key = ?, photo_type = ?, photo_size = ?, updated_at = ? WHERE id = ?")
     .bind(key, contentType, buf.byteLength, now(), row.id).run();
-  if (row.photo_key) await c.env.BUCKET.delete(row.photo_key);
+  if (row.photo_key) await deleteFiles(c.env, [row.photo_key]);
   return c.json(mapItem(await getRow(c, row.id)));
 });
 
 stock.delete("/:id/photo", async (c) => {
   const row = await getRow(c, c.req.param("id"));
-  if (row.photo_key) await c.env.BUCKET.delete(row.photo_key);
+  if (row.photo_key) await deleteFiles(c.env, [row.photo_key]);
   await c.env.DB.prepare("UPDATE stock_items SET photo_key = NULL, photo_type = NULL, photo_size = NULL, updated_at = ? WHERE id = ?")
     .bind(now(), row.id).run();
   return c.json(mapItem(await getRow(c, row.id)));
@@ -91,17 +92,16 @@ stock.delete("/:id/photo", async (c) => {
 
 stock.get("/:id/photo", async (c) => {
   const row = await getRow(c, c.req.param("id"));
-  const obj = row.photo_key ? await c.env.BUCKET.get(row.photo_key) : null;
-  if (!obj || !row.photo_type) throw new HttpError(404, "Item sem foto.");
-  return new Response(obj.body, {
+  const body = row.photo_key ? await getFile(c.env, row.photo_key) : null;
+  if (!body || !row.photo_type) throw new HttpError(404, "Item sem foto.");
+  return new Response(body, {
     headers: {
       "content-type": row.photo_type,
-      "content-length": String(row.photo_size ?? obj.size),
+      ...(row.photo_size ? { "content-length": String(row.photo_size) } : {}),
       // A URL leva ?v=<updated_at>: trocar a foto muda a URL, então dá para guardar em cache
       "cache-control": "private, max-age=604800, immutable",
       "x-content-type-options": "nosniff",
       "content-security-policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'",
-      etag: obj.httpEtag,
     },
   });
 });

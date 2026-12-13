@@ -5,6 +5,7 @@ import { HttpError, isEmail, isUrl, now, parseBody, uuid } from "../http";
 import { type FormRow, getQuestions } from "../db";
 import { ipHash } from "../auth";
 import { publicSubmissionSchema } from "../schemas";
+import { putFile } from "../files";
 
 const UPLOADS_PER_IP_PER_HOUR = 60;
 const SUBMISSIONS_PER_IP_PER_HOUR = 10;
@@ -61,7 +62,7 @@ publicApi.post("/forms/:slug/uploads", async (c) => {
   let filename = "";
   try { filename = decodeURIComponent(c.req.header("x-filename") ?? "").slice(0, 200); } catch { /* nome inválido: ignora */ }
   const key = `uploads/${form.id}/${id}`;
-  await c.env.BUCKET.put(key, buf, { httpMetadata: { contentType }, customMetadata: { filename } });
+  await putFile(c.env, key, buf);
   await c.env.DB.prepare(
     "INSERT INTO uploads (id, form_id, submission_id, r2_key, content_type, size, filename, ip_hash, created_at) VALUES (?,?,NULL,?,?,?,?,?,?)"
   ).bind(id, form.id, key, contentType, buf.byteLength, filename, hash, now()).run();
